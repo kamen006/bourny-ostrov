@@ -1,11 +1,4 @@
-<!doctype html>
-<html lang="cs">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<title>Bouřný ostrov</title>
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Bouřný ostrov</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap">
 <style>
@@ -1714,7 +1707,9 @@ const UPG=[
   {id:'sharp',name:'Silnější zbraně',cost:{diamond:5},desc:'Celý tým dává o 15 % větší zranění',team:true},
   {id:'gdia',name:'Diamantový generátor',cost:{diamond:8},desc:'1 diamant každých 15 s přímo v krytu',team:true},
   {id:'heal',name:'Léčení v krytu',cost:{diamond:3},desc:'V krytu se ti doplňují životy',team:true},
-  {id:'bedhp',name:'Zpevněná postel',cost:{diamond:4},desc:'Postel vydrží dvakrát víc',team:true},
+  {id:'bedhp',name:'Obrana postele',cost:{diamond:3},desc:'Postel vydrží dvakrát víc (atomovka vezme jen čtvrtinu)',team:true},
+  {id:'fixiron',name:'Opravit postel železem',cost:{iron:40},desc:'Postel znovu na 100 %',team:true},
+  {id:'fixbrick',name:'Opravit postel cihlami',cost:{brick:120},desc:'Postel znovu na 100 %',team:true},
   {id:'speed',name:'Rychlé nohy',cost:{diamond:4},desc:'Celý tým běhá o 15 % rychleji',team:true},
   {id:'armor',name:'Štít při oživení',cost:{diamond:3},desc:'Po oživení máš hned 50 štítu',team:true},
   {id:'alarm',name:'Alarm u postele',cost:{diamond:2},desc:'Ozve se, když je nepřítel blízko postele',team:true},
@@ -1730,6 +1725,7 @@ function shopState(f,it){
   if(it.id==='sharp'&&tm.sharp)return'máte';
   if(it.id==='gdia'&&tm.gens.dia.on)return'máte';
   if(['heal','bedhp','speed','armor','alarm'].includes(it.id)&&tm[it.id])return'máte';
+  if((it.id==='fixiron'||it.id==='fixbrick')){if(!tm.bed.alive)return'zničená';if(tm.bed.hp>=tm.bed.maxHp)return'celá';}
   if(it.id==='ammo'&&(!f.weapon||f.weapon.kind==='pickaxe'||WEAPONS[f.weapon.kind].thrown))return'není zbraň';
   return null;
 }
@@ -1751,7 +1747,8 @@ function buyItem(f,it){
     case 'sharp':tm.sharp=true;teamMsg(tm,'Silnější zbraně','O 15 % větší zranění');break;
     case 'gdia':enableGen(tm,'dia');teamMsg(tm,'Diamantový generátor běží','1 diamant každých 15 s');break;
     case 'heal':tm.heal=true;teamMsg(tm,'Léčení v krytu','V krytu se ti doplňují životy');break;
-    case 'bedhp':tm.bedhp=true;tm.bed.maxHp*=2;tm.bed.hp=tm.bed.maxHp;teamMsg(tm,'Zpevněná postel','Vydrží dvakrát víc');break;
+    case 'bedhp':tm.bedhp=true;tm.bed.maxHp*=2;tm.bed.hp*=2;bedTint(tm.bed);teamMsg(tm,'Obrana postele','Vydrží dvakrát víc');break;
+    case 'fixiron':case 'fixbrick':{const b=tm.bed;b.hp=b.maxHp;bedTint(b);for(let i=0;i<14;i++)spawnParticle(b.pos.x,b.pos.y+0.5,b.pos.z,rnd(-2,2),rnd(1,4),rnd(-2,2),0x6cff8a,0.8,1);teamMsg(tm,'Postel opravena','Zase je na 100 %');break;}
     case 'speed':tm.speed=true;teamMsg(tm,'Rychlé nohy','Celý tým běhá rychleji');break;
     case 'armor':tm.armor=true;teamMsg(tm,'Štít při oživení','Po oživení máš 50 štítu');break;
     case 'alarm':tm.alarm=true;teamMsg(tm,'Alarm u postele','Ozve se, když se k ní někdo blíží');break;
@@ -1799,7 +1796,7 @@ function drawShop(v){
   if(!v.shopOpen||!v.el.shop)return;const f=v.f;const L=KEYLAB[v.i];const list=v.shopList||SHOP;
   const rows=list.map((it,i)=>{const st=shopState(f,it);const c=itemCost(f,it);const ok=!st&&canAfford(f,c);
     return`<div class="srow${i===v.shopSel?' on':''}${ok?'':' no'}"><span class="sn">${it.name}${it.desc?`<small>${it.desc}</small>`:''}</span><span class="sc">${st?`<em>${st}</em>`:costText(c)}</span></div>`;}).join('');
-  const show=list===UPG?['diamond']:['money'];
+  const show=list===UPG?['diamond','brick','iron']:['money'];
   const res=show.map(k=>`<span><i style="background:${RES_COL[k]}"></i>${f.res[k]} ${RES_NAME[k]}</span>`).join('');
   const html=`<h3>${v.shopTitle}</h3><div class="sres">${res}</div><div class="slist">${rows}</div><p class="shint">${v.i===0?'<kbd>W</kbd><kbd>S</kbd> nebo kolečko vybrat · <kbd>Myš</kbd>/<kbd>Mezerník</kbd> koupit':'<kbd>I</kbd><kbd>K</kbd> vybrat · <kbd>Enter</kbd> koupit'} · <kbd>${L.interact}</kbd> zavřít</p>`;
   if(v.sig.shop!==html){v.sig.shop=html;v.el.shop.innerHTML=html;const on=v.el.shop.querySelector('.srow.on');if(on)on.scrollIntoView({block:'nearest'});}
@@ -2311,6 +2308,7 @@ function damageBed(b,d,src){
   if(b.hp<=0)destroyBed(b,src);
 }
 const NUKE_BED=0.45*320;
+function bedTint(b){const k=Math.max(0,b.hp/b.maxHp);b.blanket.material.color.set(b.team.col).multiplyScalar(0.45+0.55*k);}
 function nukeBed(b,src){
   if(!b.alive)return;b.hp-=NUKE_BED;const k=Math.max(0,b.hp/b.maxHp);b.blanket.material.color.set(b.team.col).multiplyScalar(0.45+0.55*k);
   for(let i=0;i<16;i++)spawnParticle(b.pos.x,b.pos.y+0.5,b.pos.z,rnd(-4,4),rnd(2,6),rnd(-4,4),i%2?b.team.col:0xff7a2a,0.9,1.2);
@@ -2537,8 +2535,10 @@ function botGoalBW(b,dt){
     if(b.res.money>=10&&!b.slots.some(x=>x&&(x.kind==='ar'||x.kind==='lmg')))buyItem(b,S('ar'));
     else if(b.res.money>=8&&!b.slots.some(x=>x&&x.kind==='pistol'&&x.rarity===4))buyItem(b,S('lpistol'));
     else if(b.res.money>=3&&b.meds<2)buyItem(b,S('med'));
+    if(tm.bed.alive&&tm.bed.hp<tm.bed.maxHp*0.6){if(b.res.iron>=40)buyItem(b,U('fixiron'));else if(b.res.brick>=120)buyItem(b,U('fixbrick'));}
     if(b.res.diamond>=3&&!tm.gens.brick.on)buyItem(b,U('gbrick'));
     else if(b.res.diamond>=5&&!tm.prot)buyItem(b,U('prot'));
+    else if(b.res.diamond>=3&&!tm.bedhp&&tm.bed.alive)buyItem(b,U('bedhp'));
     else if(b.res.diamond>=5&&tm.genLv<1)buyItem(b,U('gfast'));
     else if(b.res.diamond>=6&&!tm.gens.iron.on)buyItem(b,U('giron'));
     else if(b.res.diamond>=5&&!tm.sharp)buyItem(b,U('sharp'));
@@ -3263,6 +3263,4 @@ window.__game={sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());
   set(o){if('mode' in o)MODE=o.mode;if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS};
 })();
 </script>
-
-</body>
-</html>
+</body></html>
