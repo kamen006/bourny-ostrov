@@ -220,7 +220,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
         <div class="opt" id="rowTeam"><label>Vy dva</label><div class="seg" id="optTeam"><button data-v="0" class="on">Proti sobě</button><button data-v="1">Spolu v týmu</button></div></div>
         <div class="opt" id="rowMap" hidden style="grid-column:1/-1"><label>Mapa Bedwars</label><div class="seg" id="optMap"><button data-v="random" class="on">Náhodná</button><button data-v="sky">Nebeský hrad</button><button data-v="snow">Ledové vrcholy</button><button data-v="lava">Sopečné ostrovy</button><button data-v="desert">Pouštní pyramidy</button><button data-v="night">Noční ostrovy</button><button data-v="jungle">Džungle</button><button data-v="candy">Cukrová země</button><button data-v="space">Vesmírná stanice</button><button data-v="autumn">Podzimní les</button><button data-v="crystal">Krystalové jeskyně</button><button data-v="toxic">Toxická zóna</button></div></div>
         <div class="opt"><label>Obtížnost botů</label><div class="seg" id="diff"><button data-v="0">Lehká</button><button data-v="1" class="on">Normální</button><button data-v="2">Těžká</button></div></div>
-        <div class="opt"><label>Grafika</label><div class="seg" id="qual"><button data-v="1" class="on">Vysoká</button><button data-v="0">Nízká</button></div></div>
+        <div class="opt"><label>Grafika</label><div class="seg" id="qual"><button data-v="0">Nízká</button><button data-v="1" class="on">Vysoká</button><button data-v="2">Extra</button></div></div>
       </div>
       <div class="ctrls">
         <div class="keys"><h3>Hráč 1 · klávesnice a myš</h3>
@@ -3291,9 +3291,9 @@ function update(dt,now){
   updateParticles(dt);updateTracers(dt);
 }
 // distance culling: far pickups, chests, cars and players are tiny anyway, skipping them saves hundreds of draw calls
-const _hid=[];
+const _hid=[];let CULLK=1;
 function cullFar(cp,scoped){
-  _hid.length=0;const k=scoped?3:1;
+  _hid.length=0;const k=(scoped?3:1)*CULLK;
   const test=(m,pos,R)=>{if(!m||!m.visible)return;const dx=pos.x-cp.x,dz=pos.z-cp.z;if(dx*dx+dz*dz>R*R*k*k){m.visible=false;_hid.push(m);}};
   for(const p of pickups)test(p.mesh,p.mesh?p.mesh.position:p.pos,60);
   for(const c of chests)test(c.mesh,c.pos,110);
@@ -3305,10 +3305,10 @@ function cullFar(cp,scoped){
 const PERF={upd:0,ren:0,max:0};
 let perfT=0,perfN=0,perfLv=0,perfCD=4;
 function autoPerf(dt){
-  if(!started||paused){perfT=0;perfN=0;return;}
+  if(!started||paused||quality===2){perfT=0;perfN=0;return;}
   perfT+=dt;perfN++;perfCD-=dt;if(perfT<1.5)return;
   const fps=perfN/perfT;perfT=0;perfN=0;
-  if(perfCD>0||fps>=45||perfLv>=5)return;
+  if(perfCD>0||fps>=40||perfLv>=(quality?3:5))return;
   perfLv++;perfCD=2;
   const base=Math.min(window.devicePixelRatio||1,quality?1.5:1);
   const pr=[base,Math.min(base,1),0.85,0.75,0.6,0.5][perfLv];
@@ -3368,9 +3368,12 @@ segBind('optMap',v=>{BW_MAP=v;});
 segBind('diff',v=>{difficulty=+v;});
 segBind('qual',v=>{quality=+v;applyQuality(quality);});
 function applyQuality(q){
-  // high: sharp + shadows + full grass; low: lower resolution, no shadows, little grass
-  renderer.setPixelRatio(q?Math.min(window.devicePixelRatio||1,1.5):0.75);resize();perfLv=q?0:3;sun.castShadow=!!q;
-  const sz=q?2048:1024;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  // extra: full sharpness, finer shadows, longer view, never lowered automatically
+  // high: shadows + full grass, lowered automatically when too slow; low: lower resolution, no shadows, little grass
+  renderer.setPixelRatio(q===2?Math.min(window.devicePixelRatio||1,2):q?Math.min(window.devicePixelRatio||1,1.5):0.75);resize();perfLv=q?0:3;sun.castShadow=!!q;
+  CULLK=q===2?1.8:q?1:0.8;
+  Object.assign(sun.shadow.camera,q===2?{left:-100,right:100,top:100,bottom:-100}:{left:-70,right:70,top:70,bottom:-70});sun.shadow.camera.updateProjectionMatrix();
+  const sz=q===2?4096:q?2048:1024;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   for(const im of vegIMs)im.count=q?im.userData.full:Math.floor(im.userData.full*0.2);
 }
 // software rendering (graphics card not used by the browser) is the usual reason for a choppy game
