@@ -234,7 +234,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
         <div class="opt"><label>Hráči</label><div class="seg" id="optPlayers"><button data-v="1" class="on">1 hráč</button><button data-v="2">2 hráči · splitscreen</button></div></div>
         <div class="opt" id="rowBots"><label>Kdo hraje</label><div class="seg" id="optBots"><button data-v="1" class="on">Vy dva + boti</button><button data-v="0">Jen vy dva</button></div></div>
         <div class="opt" id="rowTeam"><label>Vy dva</label><div class="seg" id="optTeam"><button data-v="0" class="on">Proti sobě</button><button data-v="1">Spolu v týmu</button></div></div>
-        <div class="opt" id="rowMap" hidden style="grid-column:1/-1"><label>Mapa Bedwars</label><div class="seg" id="optMap"><button data-v="random" class="on">Náhodná</button><button data-v="sky">Nebeský hrad</button><button data-v="snow">Ledové vrcholy</button><button data-v="lava">Sopečné ostrovy</button><button data-v="desert">Pouštní pyramidy</button><button data-v="night">Noční ostrovy</button><button data-v="jungle">Džungle</button><button data-v="candy">Cukrová země</button><button data-v="space">Vesmírná stanice</button><button data-v="autumn">Podzimní les</button><button data-v="crystal">Krystalové jeskyně</button><button data-v="toxic">Toxická zóna</button></div></div>
+        <div class="opt" id="rowBRMap" style="grid-column:1/-1"><label>Mapa Battle royale</label><div class="seg" id="optBRMap"><button data-v="random" class="on">Náhodná</button><button data-v="classic">Slunečný ostrov</button><button data-v="winter">Zimní ostrov</button><button data-v="desert">Pouštní ostrov</button><button data-v="autumn">Podzimní ostrov</button><button data-v="night">Noční ostrov</button><button data-v="volcano">Sopečný ostrov</button><button data-v="candy">Cukrový ostrov</button><button data-v="toxic">Toxický ostrov</button></div></div>
+        <div class="opt" id="rowMap" hidden style="grid-column:1/-1"><label>Mapa Bedwars</label><div class="seg" id="optMap"><button data-v="random" class="on">Náhodná</button><button data-v="sky">Nebeský hrad</button><button data-v="snow">Ledové vrcholy</button><button data-v="lava">Sopečné ostrovy</button><button data-v="desert">Pouštní pyramidy</button><button data-v="night">Noční ostrovy</button><button data-v="jungle">Džungle</button><button data-v="candy">Cukrová země</button><button data-v="space">Vesmírná stanice</button><button data-v="autumn">Podzimní les</button><button data-v="crystal">Krystalové jeskyně</button><button data-v="toxic">Toxická zóna</button><button data-v="beach">Tropická pláž</button><button data-v="aurora">Polární záře</button><button data-v="reef">Korálový útes</button></div></div>
         <div class="opt"><label>Obtížnost botů</label><div class="seg" id="diff"><button data-v="0">Lehká</button><button data-v="1" class="on">Normální</button><button data-v="2">Těžká</button></div></div>
         <div class="opt"><label>Grafika</label><div class="seg" id="qual"><button data-v="0">Nízká</button><button data-v="1" class="on">Vysoká</button><button data-v="2">Extra</button></div></div>
       </div>
@@ -501,7 +502,7 @@ function terrainH(x,z){
   return hc+(hb-hc)*(1-fx)+(hd-hc)*(1-fz);
 }
 const WATER_FLOOR=-1.3;
-let waterMat=null;
+let waterMat=null,terrainMesh=null,TER_BASE=null,TER_CLS=null;
 function nearPOI(x,z,pad){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r+pad)return p;return null;}
 {
   let geo=new THREE.PlaneGeometry(HALF*2,HALF*2,SEG,SEG);geo.rotateX(-Math.PI/2);
@@ -509,12 +510,13 @@ function nearPOI(x,z,pad){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r+pad
   for(let i=0;i<pos.count;i++)pos.setY(i,HG[i]);
   geo=geo.toNonIndexed();geo.computeVertexNormals();
   const p=geo.attributes.position,nrm=geo.attributes.normal;const cols=new Float32Array(p.count*3);
-  const c=new THREE.Color();
+  const c=new THREE.Color();TER_CLS=new Uint8Array(p.count/3);
   for(let i=0;i<p.count;i+=3){
     const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,ny=nrm.getY(i);
     const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
     const j=hash2((x*7)|0,(z*7)|0)*0.05;
     const meadow=fbm(x*0.018+7.7,z*0.018-3.3,3);
+    let cl=5;if(y<-0.5)cl=0;else if(y<1.3)cl=1;else if(ny<0.74)cl=2;else if(y>44)cl=3;else if(nearPOI(x,z,-2))cl=4;TER_CLS[i/3]=cl;
     if(y<-0.5)c.setRGB(0.70+j,0.66+j,0.48);
     else if(y<1.3)c.setRGB(0.90+j,0.82+j,0.58+j);
     else if(ny<0.74){const band=Math.sin(y*1.3)*0.04;c.setRGB(0.55+j+band,0.51+j+band,0.47+j+band);}
@@ -527,7 +529,7 @@ function nearPOI(x,z,pad){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r+pad
   }
   geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
   const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:6,specular:0x000000}));
-  m.receiveShadow=true;scene.add(m);
+  m.receiveShadow=true;m.userData.noMerge=true;scene.add(m);terrainMesh=m;TER_BASE=cols.slice();
   const hd=new Uint8Array(GN*GN*4);
   for(let i=0;i<GN*GN;i++){const v=Math.round(clamp((HG[i]+8)/12,0,1)*255);hd[i*4]=v;hd[i*4+1]=v;hd[i*4+2]=v;hd[i*4+3]=255;}
   const hTex=new THREE.DataTexture(hd,GN,GN,THREE.RGBAFormat);hTex.magFilter=hTex.minFilter=THREE.LinearFilter;hTex.needsUpdate=true;
@@ -1995,6 +1997,12 @@ const BW_MAPS=[
     env:{sky:0x1a1030,top:0x05020c,fog:[0x241640,90,440],hemi:[0xc0a0ff,0x2a1a40,0.6],sun:[0xd0b0ff,0.6],floor:0x2a1a4a,clouds:false},decor:'crystal',fx:'embersV'},
   {id:'toxic',name:'Toxická zóna',sub:'Zelený sliz a sudy',top:0x5a6a4a,center:0x4f5f40,dirt:0x3a3a2a,stone:0x6a6a5a,rock:0x2f2f24,castle:0x6a6e62,castleD:0x45483e,roof:0x8aff3a,flag:0xffe23a,
     env:{sky:0x9ab87a,top:0x3a4a2a,fog:[0x8aa870,80,400],hemi:[0xd8ffb0,0x3a4a2a,0.7],sun:[0xe8ffc0,0.85],floor:0x3a9a2a,floorGlow:true,clouds:false},decor:'barrels',fx:'bubbles'},
+  {id:'beach',name:'Tropická pláž',sub:'Písek, palmy a tyrkysové moře',top:0xf0dca0,center:0xe8d090,dirt:0xc8a870,stone:0xf4e8c8,rock:0xa88a5a,castle:0xf4ecd8,castleD:0xd0c4a8,roof:0x2fb8c8,flag:0xff6a4d,
+    env:{sky:0xc8f0ff,top:0x2a8ad8,fog:[0xc8f0ff,140,620],hemi:[0xffffff,0xc8a870,0.9],sun:[0xfff6e0,1.2],floor:0x3fd8d0,clouds:true},decor:'palms'},
+  {id:'aurora',name:'Polární záře',sub:'Noční sníh pod zelenou oblohou',top:0xe8f0f8,center:0xdce8f4,dirt:0x8aa0b8,stone:0xb8d0e8,rock:0x6a809a,castle:0x9ac0e0,castleD:0x6a90b8,roof:0x2a4a7a,flag:0x5affb0,
+    env:{sky:0x0a2a3a,top:0x021018,fog:[0x0f3040,110,520],hemi:[0x8affd0,0x2a3a5a,0.6],sun:[0xb0ffe0,0.55],floor:0xdce8f4,clouds:false},decor:'pines',fx:'stars'},
+  {id:'reef',name:'Korálový útes',sub:'Korály a mušle na dně moře',top:0x3ab8b0,center:0x48c8c0,dirt:0x2a7a8a,stone:0xff9a8a,rock:0x1a5a6a,castle:0xffc8b0,castleD:0xe08a7a,roof:0xff5a7a,flag:0xffe23a,
+    env:{sky:0x1a7aa8,top:0x0a2a5a,fog:[0x1a7aa8,80,420],hemi:[0xb0f0ff,0x1a4a6a,0.75],sun:[0xc8f8ff,0.9],floor:0x0f4a6a,clouds:false},decor:'crystal',fx:'bubbles'},
 ];
 let BW_MAP='random',BWT=BW_MAPS[0];
 const hemiL=scene.children.find(o=>o.isHemisphereLight);
@@ -2007,6 +2015,7 @@ function resetTheme(){
   if(hemiL){hemiL.color.copy(ENV0.hemi[0]);hemiL.groundColor.copy(ENV0.hemi[1]);hemiL.intensity=ENV0.hemi[2];}
   sun.color.copy(ENV0.sun[0]);sun.intensity=ENV0.sun[1];cloudIM.visible=true;
   if(themeFloor){scene.remove(themeFloor);themeFloor=null;}if(themeFx){scene.remove(themeFx.pts);themeFx=null;}
+  if(typeof clearBRFx==='function')clearBRFx();
 }
 function applyBWTheme(id){
   resetTheme();
@@ -2037,6 +2046,76 @@ function updateThemeFx(dt){
   a.needsUpdate=true;
 }
 function pickBWMap(){return BW_MAP==='random'?pick(BW_MAPS).id:BW_MAP;}
+
+// ================= battle royale maps: same island shape, different season / biome =================
+// ter: colours for [under water, beach, cliff, peak, town ground, meadow]; leaf/grass: hue + saturation/lightness scale for the foliage
+const BR_MAPS=[
+  {id:'classic',name:'Slunečný ostrov',sub:'Zelené louky, pláže a modré moře'},
+  {id:'winter',name:'Zimní ostrov',sub:'Sníh, zamrzlé jehličí a ledové moře',ter:[0x8fa8b8,0xdfe8ee,0x8a9aaa,0xffffff,0xb8c2cc,0xf2f6fb],leaf:[0.42,0.35,0.85],grass:[0.55,0.15,1.75],flowers:false,
+    water:[0x1d5a8a,0x9fe0f0,0xe8f4ff],env:{sky:0xdfeaf5,top:0x6f9bd0,fog:[0xdfeaf5,140,600],hemi:[0xeaf4ff,0x9fb6c9,0.9],sun:[0xf4f8ff,0.95],clouds:true},fx:'snow'},
+  {id:'desert',name:'Pouštní ostrov',sub:'Duny, suchá tráva a horké slunce',ter:[0xb8a070,0xf0dca0,0xb07a4a,0xe8c890,0xc8a070,0xe2c07a],leaf:[0.2,0.55,1.0],grass:[0.13,0.9,1.45],flowers:false,
+    water:[0x0f7a9a,0x5ff0d8,0xfff0d0],env:{sky:0xf6dcae,top:0x3f86cc,fog:[0xf2d6a2,170,700],hemi:[0xfff0d0,0xc49a5a,0.82],sun:[0xfff0c8,1.25],clouds:false}},
+  {id:'autumn',name:'Podzimní ostrov',sub:'Oranžové stromy a padající listí',ter:[0x8a8060,0xd8c890,0x8a7a68,0xf4f4f4,0xa88a60,0xa8943e],leaf:[0.06,1.25,1.25],grass:[0.11,0.9,1.15],flowers:true,
+    water:[0x1a5a8a,0x4ac0c8,0xf0d8c0],env:{sky:0xf0d2b0,top:0x6a8ab8,fog:[0xe8c8a0,130,560],hemi:[0xffe8c8,0x8a6a3a,0.8],sun:[0xffd8a0,1.0],clouds:true},fx:'leaves'},
+  {id:'night',name:'Noční ostrov',sub:'Tma, měsíc a hvězdy – soupeře uvidíš až zblízka',ter:null,leaf:null,grass:null,flowers:true,
+    water:[0x08203a,0x1a5a7a,0x203050],env:{sky:0x0c1430,top:0x02040c,fog:[0x0c1430,90,420],hemi:[0x6a80c0,0x1a2030,0.55],sun:[0xa0b4ff,0.5],clouds:false},fx:'stars'},
+  {id:'volcano',name:'Sopečný ostrov',sub:'Popel, spálené stromy a moře lávy',ter:[0x3a2a24,0x2a2422,0x3a3030,0x6a5a54,0x4a3e38,0x4a403a],leaf:[0.03,0.35,0.55],grass:[0.06,0.3,0.6],flowers:false,
+    water:[0xc8280a,0xffb020,0xff7040],env:{sky:0x6a2c1c,top:0x140a0c,fog:[0x6a2c1c,120,520],hemi:[0xffb08a,0x5a1a10,0.7],sun:[0xffa070,0.95],clouds:false},fx:'embers'},
+  {id:'candy',name:'Cukrový ostrov',sub:'Růžové louky a mentolové stromy',ter:[0xd890b8,0xfff0f8,0xe8b8d8,0xffffff,0xf0c8e0,0xff9ccf],leaf:[0.47,0.8,1.35],grass:[0.9,0.9,1.5],flowers:true,
+    water:[0x6a7aff,0xa8e8ff,0xffe0f0],env:{sky:0xffe0f0,top:0x9ec8ff,fog:[0xffe0f0,160,640],hemi:[0xfff0fa,0xd98ab8,0.9],sun:[0xfff0f6,1.05],clouds:true}},
+  {id:'toxic',name:'Toxický ostrov',sub:'Zelený sliz místo moře a jedovatá mlha',ter:[0x3a4a2a,0x5a6040,0x4a4a3a,0x8a9a6a,0x5a5a48,0x58663e],leaf:[0.24,1.3,1.05],grass:[0.22,1.2,1.0],flowers:false,
+    water:[0x1f6a10,0x9aff3a,0xc8ffa0],env:{sky:0x9ab87a,top:0x3a4a2a,fog:[0x8aa870,100,470],hemi:[0xd8ffb0,0x3a4a2a,0.72],sun:[0xe8ffc0,0.85],clouds:false},fx:'bubbles'},
+];
+let BR_MAP='random',BRT=BR_MAPS[0];
+const WATER0=waterMat?[waterMat.uniforms.cDeep.value.clone(),waterMat.uniforms.cShal.value.clone(),waterMat.uniforms.cSky.value.clone()]:null;
+const vegSrc=[...pineIMs,...roundIMs,...vegIMs].filter(im=>im.instanceColor).map(im=>({im,base:im.instanceColor.array.slice(),flower:im===vegIMs[1]}));
+const _hsl={h:0,s:0,l:0},_tc=new THREE.Color();
+let brTinted='classic',brFx=null;
+function tintIsland(T){
+  if(brTinted===T.id)return;brTinted=T.id;
+  if(terrainMesh&&TER_BASE){const col=terrainMesh.geometry.attributes.color,a=col.array;
+    if(!T.ter)a.set(TER_BASE);
+    else{const tc=T.ter.map(h=>new THREE.Color(h));const ref=[0.62,0.77,0.51,0.96,0.62,0.46];
+      for(let t=0;t<TER_CLS.length;t++){const cl=TER_CLS[t],c=tc[cl],o=t*9;const L=(TER_BASE[o]+TER_BASE[o+1]+TER_BASE[o+2])/3;const k=clamp(0.82+(L-ref[cl])*1.6,0.7,1.15);
+        for(let v=0;v<3;v++){a[o+v*3]=c.r*k;a[o+v*3+1]=c.g*k;a[o+v*3+2]=c.b*k;}}}
+    col.needsUpdate=true;}
+  for(const s of vegSrc){const a=s.im.instanceColor.array;
+    const sh=s.im===vegIMs[0]?T.grass:T.leaf;
+    if(s.flower){a.set(s.base);s.im.visible=T.flowers!==false;}
+    else if(!sh)a.set(s.base);
+    else for(let i=0;i<a.length;i+=3){_tc.setRGB(s.base[i],s.base[i+1],s.base[i+2]);_tc.getHSL(_hsl);
+      _tc.setHSL((sh[0]+(_hsl.h-0.27)+1)%1,clamp(_hsl.s*sh[1],0,1),clamp(_hsl.l*sh[2],0,0.95));a[i]=_tc.r;a[i+1]=_tc.g;a[i+2]=_tc.b;}
+    s.im.instanceColor.needsUpdate=true;}
+  if(waterMat&&WATER0){const u=waterMat.uniforms;if(T.water){u.cDeep.value.set(T.water[0]);u.cShal.value.set(T.water[1]);u.cSky.value.set(T.water[2]);}else{u.cDeep.value.copy(WATER0[0]);u.cShal.value.copy(WATER0[1]);u.cSky.value.copy(WATER0[2]);}}
+}
+function clearBRFx(){if(brFx){scene.remove(brFx.pts);brFx.pts.geometry.dispose();brFx=null;}}
+function applyBRTheme(id){
+  resetTheme();const T=BRT=BR_MAPS.find(m=>m.id===id)||BR_MAPS[0];tintIsland(T);
+  const E=T.env;if(E){scene.background.set(E.sky);scene.fog.color.set(E.fog[0]);scene.fog.near=E.fog[1];scene.fog.far=E.fog[2];
+    skyMat.uniforms.top.value.set(E.top);skyMat.uniforms.hor.value.set(E.sky);
+    if(hemiL){hemiL.color.set(E.hemi[0]);hemiL.groundColor.set(E.hemi[1]);hemiL.intensity=E.hemi[2];}
+    sun.color.set(E.sun[0]);sun.intensity=E.sun[1];cloudIM.visible=!!E.clouds;}
+  if(T.fx){const st=T.fx==='stars',n=st?1200:1600;const g=new THREE.BufferGeometry();const pos=new Float32Array(n*3);
+    for(let i=0;i<n;i++){if(st){const a=Math.random()*6.283,e=Math.random()*1.3+0.08,r=1500;pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;pos[i*3+2]=Math.sin(a)*Math.cos(e)*r;}
+      else{pos[i*3]=rnd(-70,70);pos[i*3+1]=rnd(-25,45);pos[i*3+2]=rnd(-70,70);}}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const FXC={snow:0xffffff,embers:0xff8a3a,stars:0xffffff,leaves:0xe07a2a,bubbles:0x9aff6a};
+    const m=new THREE.PointsMaterial({color:FXC[T.fx],size:st?3:T.fx==='snow'||T.fx==='leaves'?0.45:0.32,sizeAttenuation:!st,transparent:true,opacity:0.9,depthWrite:false,fog:!st});
+    brFx={pts:new THREE.Points(g,m),kind:T.fx};brFx.pts.frustumCulled=false;scene.add(brFx.pts);}
+  return T;
+}
+// weather particles live in a box that follows the camera, so they cover the whole big island
+function updateBRFx(dt,cp){
+  if(!brFx)return;if(brFx.kind==='stars'){brFx.pts.position.set(cp.x,0,cp.z);return;}
+  brFx.pts.position.set(Math.floor(cp.x/140)*140,Math.floor(cp.y/70)*70,Math.floor(cp.z/140)*140);
+  const a=brFx.pts.geometry.attributes.position,arr=a.array,o=brFx.pts.position;
+  const vy={snow:-3,leaves:-1.6,embers:2.4,bubbles:1.6}[brFx.kind]||2,t=performance.now()*0.001;
+  for(let i=0;i<arr.length;i+=3){arr[i+1]+=vy*dt;arr[i]+=Math.sin(t+i)*dt*(vy<0?1.2:0.4);
+    if(arr[i+1]<-25)arr[i+1]+=70;else if(arr[i+1]>45)arr[i+1]-=70;
+    const wx=o.x+arr[i]-cp.x,wz=o.z+arr[i+2]-cp.z;if(wx<-70)arr[i]+=140;else if(wx>70)arr[i]-=140;if(wz<-70)arr[i+2]+=140;else if(wz>70)arr[i+2]-=140;}
+  a.needsUpdate=true;
+}
+function pickBRMap(){return BR_MAP==='random'?pick(BR_MAPS).id:BR_MAP;}
 // decorations: visual only, so they never block paths
 const decoMat={trunk:new THREE.MeshLambertMaterial({color:0x6b4a2c}),leaf:new THREE.MeshLambertMaterial({color:0x3f9a3a}),pine:new THREE.MeshLambertMaterial({color:0x2f6a4a}),snowCap:new THREE.MeshLambertMaterial({color:0xffffff}),
   cactus:new THREE.MeshLambertMaterial({color:0x4f9a4a}),lavaRock:new THREE.MeshLambertMaterial({color:0x2a2422}),lavaGlow:new THREE.MeshBasicMaterial({color:0xff6a1a}),post:new THREE.MeshLambertMaterial({color:0x2a2a30}),
@@ -2239,7 +2318,7 @@ function newMatch(){
   $('views').hidden=false;$('end').hidden=true;$('pause').hidden=true;
 }
 function setupBR(){
-  resetTheme();
+  buildMapBase(applyBRTheme(pickBRMap()));
   stormMesh.visible=true;
   for(const s of chestSpots)if(Math.random()<0.85)spawnChest(s);
   for(const s of lootSpots)if(Math.random()<0.6){const it=Math.random()<0.55?{type:'weapon',w:newWeapon(rollKind(),rollRarity(-0.1))}:pick([{type:'ammo',kind:varAmmo(pick(['light','heavy','shells'])),amount:0},{type:'med',amount:1},{type:'shield',amount:1},{type:'mats',amount:30}]);
@@ -2261,10 +2340,10 @@ function setupBR(){
   busReset();stormReset();
   for(const f of fighters){f.state='bus';f.pos.copy(bus.a);f.mesh.visible=false;}
   for(const v of views){v.yaw=bus.mesh.rotation.y+Math.PI*0.75;v.pitch=-0.35;}
-  const VN=VARIANTS[VAR];announce(VN?VN.name:'Vzducholoď letí nad ostrovem',VN?VN.sub:'Vyskoč, až budeš nad místem, kde chceš přistát');
+  const VN=VARIANTS[VAR];announce(VN?VN.name:BRT.name,(VN?VN.sub:'Vzducholoď letí nad ostrovem. Vyskoč, až budeš nad místem, kde chceš přistát.')+(VN?' · Mapa: '+BRT.name:''));
 }
 function setupBW(){
-  applyBWTheme(pickBWMap());
+  applyBWTheme(pickBWMap());tintIsland(BR_MAPS[0]);
   stormMesh.visible=false;ringMesh.visible=false;bus.active=false;bus.mesh.visible=false;
   let nT;
   if(!WITH_BOTS&&HUMANS===2)nT=2;else nT=4;
@@ -3248,17 +3327,24 @@ function updateHUD(v,dt){
 }
 // map
 const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=300;
-{
-  const g=mapBase.getContext('2d');const img=g.createImageData(300,300);
+const mapCache={};let mapBaseId=null;
+function buildMapBase(T){
+  if(mapBaseId===T.id)return;mapBaseId=T.id;const g=mapBase.getContext('2d');
+  if(mapCache[T.id]){g.putImageData(mapCache[T.id],0,0);return;}
+  const img=g.createImageData(300,300);const C=h=>{const c=new THREE.Color(h);return [c.r*255,c.g*255,c.b*255];};
+  const tc=T.ter?T.ter.map(C):null,wd=T.water?C(T.water[0]):null,ws=T.water?C(T.water[1]):null;
   for(let y=0;y<300;y++)for(let x=0;x<300;x++){const wx=x*(HALF/150)-HALF,wz=y*(HALF/150)-HALF;const h=terrainH(wx,wz);let r,gg,b;
-    if(h<0.05){const d=clamp(-h/5,0,1);r=40-d*20;gg=130-d*40;b=200-d*30;}
-    else if(h<1.1){r=230;gg=212;b=150;}
-    else if(h>44){r=240;gg=240;b=245;}
-    else{const k=clamp(h/40,0,1);r=90+k*60;gg=165-k*30;b=70+k*40;if(nearPOI(wx,wz,-2)){r=180;gg=158;b=112;}}
+    if(h<0.05){const d=clamp(-h/5,0,1);if(wd){r=lerp(ws[0],wd[0],0.4+d*0.6);gg=lerp(ws[1],wd[1],0.4+d*0.6);b=lerp(ws[2],wd[2],0.4+d*0.6);}else{r=40-d*20;gg=130-d*40;b=200-d*30;}}
+    else if(h<1.1){[r,gg,b]=tc?tc[1]:[230,212,150];}
+    else if(h>44){[r,gg,b]=tc?tc[3]:[240,240,245];}
+    else if(nearPOI(wx,wz,-2)){[r,gg,b]=tc?tc[4]:[180,158,112];}
+    else{const k=clamp(h/40,0,1);if(tc){const m=tc[5];r=m[0]*(0.95-k*0.2);gg=m[1]*(0.95-k*0.2);b=m[2]*(0.95-k*0.2);}else{r=90+k*60;gg=165-k*30;b=70+k*40;}}
     const i=(y*300+x)*4;img.data[i]=r;img.data[i+1]=gg;img.data[i+2]=b;img.data[i+3]=255;}
   g.putImageData(img,0,0);
   g.fillStyle='rgba(60,40,30,.75)';const q=150/HALF;for(const s of statics){if(s.max.y-s.min.y>3)g.fillRect((s.min.x+HALF)*q,(s.min.z+HALF)*q,Math.max(1,(s.max.x-s.min.x)*q),Math.max(1,(s.max.z-s.min.z)*q));}
+  mapCache[T.id]=g.getImageData(0,0,300,300);
 }
+buildMapBase(BR_MAPS[0]);
 function drawArrow(g,x,z,yaw,s,col){g.save();g.translate(x,z);g.rotate(-yaw);g.beginPath();g.moveTo(0,-s);g.lineTo(s*0.7,s*0.7);g.lineTo(0,s*0.35);g.lineTo(-s*0.7,s*0.7);g.closePath();g.fillStyle=col;g.strokeStyle='#120f1f';g.lineWidth=2;g.fill();g.stroke();g.restore();}
 function drawMap(v,c,big){
   const g=c.getContext('2d');const W=c.width;
@@ -3376,7 +3462,7 @@ function update(dt,now){
   }
   chestMat.emissiveIntensity=0.6+Math.sin(tt*4)*0.4;chestGlowMat.opacity=0.45+Math.sin(tt*4)*0.25;
   windU.value=tt;if(waterMat)waterMat.uniforms.uT.value=tt;stormMat.uniforms.uT.value=tt;
-  updateThemeFx(dt);cloudIM.position.x+=dt*1.2;if(cloudIM.position.x>400)cloudIM.position.x=-400;
+  updateThemeFx(dt);updateBRFx(dt,camera.position);cloudIM.position.x+=dt*1.2;if(cloudIM.position.x>400)cloudIM.position.x=-400;
   for(const m of bwObjs){if(m.userData.spin)m.rotation.z+=dt*1.5;if(m.userData.spinY)m.rotation.y+=dt*1.2;}
   updateBossBar();
   updateFlashes(dt);
@@ -3444,7 +3530,7 @@ let perfLast=performance.now();
 // ================= lobby wiring =================
 function segBind(id,fn){const el=$(id);for(const b of el.querySelectorAll('button'))b.addEventListener('click',()=>{for(const x of el.querySelectorAll('button'))x.classList.toggle('on',x===b);fn(b.dataset.v);refreshLobby();});}
 function refreshLobby(){
-  $('rowMap').hidden=MODE!=='bw';$('rowBots').hidden=HUMANS===1;$('rowTeam').hidden=!(HUMANS===2&&WITH_BOTS);$('p2keys').hidden=HUMANS===1;
+  $('rowMap').hidden=MODE!=='bw';$('rowBRMap').hidden=MODE!=='br';$('rowBots').hidden=HUMANS===1;$('rowTeam').hidden=!(HUMANS===2&&WITH_BOTS);$('p2keys').hidden=HUMANS===1;
   let note;
   if(MODE==='br')note=HUMANS===1?'25 hráčů: ty a 24 botů.':!WITH_BOTS?'Souboj jen vás dvou na celém ostrově. Bouře vás dožene k sobě.':TEAMUP?'Vy dva v týmu proti 23 botům. Navzájem se nezraníte.':'Vy dva a 23 botů, každý sám za sebe.';
   else note=HUMANS===1?'4 týmy po třech: ty a dva boti proti třem týmům botů.':!WITH_BOTS?'Dva ostrovy: Hráč 1 proti Hráči 2.':TEAMUP?'Vy dva a bot v jednom týmu proti třem týmům botů.':'Každý z vás má svůj tým se dvěma boty, k tomu dva týmy botů.';
@@ -3459,6 +3545,7 @@ segBind('optPlayers',v=>{HUMANS=+v;});
 segBind('optBots',v=>{WITH_BOTS=v==='1';});
 segBind('optTeam',v=>{TEAMUP=v==='1';});
 segBind('optMap',v=>{BW_MAP=v;});
+segBind('optBRMap',v=>{BR_MAP=v;});
 segBind('diff',v=>{difficulty=+v;});
 segBind('qual',v=>{quality=+v;applyQuality(quality);});
 function applyQuality(q){
@@ -3542,7 +3629,7 @@ function startGame(){
 function toLobby(){
   started=false;paused=false;matchOver=true;$('pause').hidden=true;$('end').hidden=true;$('views').hidden=true;$('feed').innerHTML='';$('menu').hidden=false;
   if(document.pointerLockElement)document.exitPointerLock();
-  clearWorld();bus.mesh.visible=false;stormMesh.visible=true;stormReset();
+  clearWorld();resetTheme();tintIsland(BR_MAPS[0]);bus.mesh.visible=false;stormMesh.visible=true;stormReset();
 }
 $('playBtn').addEventListener('click',startGame);
 $('resumeBtn').addEventListener('click',()=>togglePause());
@@ -3559,7 +3646,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
