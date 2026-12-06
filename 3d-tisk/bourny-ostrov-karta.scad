@@ -259,8 +259,8 @@ module relief2d() {
 }
 
 module zaklad() { linear_extrude(ZAKLAD) card2d(); }
-module relief() { translate([0,0,ZAKLAD]) linear_extrude(RELIEF) intersection() { offset(delta=0.01) offset(delta=-0.01) relief2d(); card2d(); } }
+module relief(prekryv=0) { translate([0,0,ZAKLAD-prekryv]) linear_extrude(RELIEF+prekryv) intersection() { offset(delta=0.01) offset(delta=-0.01) relief2d(); card2d(); } }
 
 if (PART=="zaklad") zaklad();
 else if (PART=="reliéf") relief();
-else union() { zaklad(); translate([0,0,-0.01]) relief(); }
+else union() { zaklad(); relief(0.01); }  // reliéf se o 0,01 mm zanoří do desky, vršek je přesně na 2,2 mm
