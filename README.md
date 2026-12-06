@@ -1,6 +1,6 @@
 # Bouřný ostrov
 
-3D hra v prohlížeči – battle royale a Bedwars (11 map, bunkry, trezor s atomovkami, stavění).
+3D hra v prohlížeči – 8 her: Battle royale, Trojice, Raketová mánie, Odstřelovači, Blesková bouře, Atomová válka, Bedwars a Bedwars Rush (11 map).
 
 **Hrát:** https://kamen006.github.io/bourny-ostrov/
 
