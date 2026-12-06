@@ -205,8 +205,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
-        <button class="mode" data-m="br" data-var="duo"><b>Dvojice</b><span>Battle royale ve dvojicích. Ty a parťák proti 11 dalším dvojicím. Ve vzducholodi označ na mapě, kam padáte.</span></button>
-        <button class="mode" data-m="br" data-var="squad"><b>Trojice</b><span>Battle royale v týmech po třech proti sedmi dalším týmům. Označ na mapě místo dopadu a spoluhráči poletí s tebou.</span></button>
+        <button class="mode" data-m="br" data-var="duo"><b>Dvojice</b><span>Battle royale ve dvojicích. Ty a parťák proti 11 dalším dvojicím. Ve vzducholodi označ na mapě, kam padáte. Sraženého parťáka oživíš klávesou E.</span></button>
+        <button class="mode" data-m="br" data-var="squad"><b>Trojice</b><span>Battle royale v týmech po třech proti sedmi dalším týmům. Označ místo dopadu, spoluhráči poletí s tebou. Sražené spoluhráče můžeš oživit.</span></button>
         <button class="mode" data-m="br" data-var="rocket"><b>Raketová mánie</b><span>Každý začíná s raketometem a granáty. Na ostrově padají jen rakety. Stavění se hodí víc než kdy jindy.</span></button>
         <button class="mode" data-m="br" data-var="sniper"><b>Odstřelovači</b><span>Jen odstřelovačky a revolvery. Schovávej se, miř na hlavu a nestůj na kopci moc dlouho.</span></button>
         <button class="mode" data-m="br" data-var="storm"><b>Blesková bouře</b><span>Rychlý zápas na pár minut. Bouře se stahuje dvakrát rychleji a truhly dávají lepší zbraně.</span></button>
@@ -2410,11 +2410,44 @@ function damageFighter(t,dmg,src,wname,head,at){
   if(src&&src!==t){t.lastHitBy=src;t.lastHitT=matchTime;}
   if(t.ai&&!t.boss&&src&&src!==t&&hostile(src,t))botHurt(t,src);
   t.useT=0;t.useKind=null;
-  if(t.hp<=0){kill(t,src,wname);return true;}
+  if(t.hp<=0){if(!t.down&&dmg<1000&&canDown(t)){goDown(t,src);return true;}kill(t,src,wname);return true;}
   return false;
 }
+// ---- knocked down & revive (battle royale with teammates) ----
+function canDown(t){return MODE==='br'&&t.state==='ground'&&!t.boss&&fighters.some(o=>o!==t&&o.alive&&!o.down&&!hostile(o,t));}
+function goDown(t,src){
+  if(t.vehicle)exitVehicle(t,true);
+  t.down=true;t.hp=100;t.shield=0;t.useKind=null;t.reloadT=0;t.burstQ=0;t.downBy=src&&src!==t?src:null;t.helper=null;
+  for(let k=0;k<10;k++)spawnParticle(t.pos.x,t.pos.y+1,t.pos.z,rnd(-2,2),rnd(1,3),rnd(-2,2),t.color,0.7);
+  if(t.view){t.view.build=false;closeShop(t.view);announceView(t.view,'Jsi sražený!','Plaz se ke spoluhráči, ať tě oživí. Krvácíš.',true);}
+  for(const v of views)if(v.f!==t&&v.f.alive&&!v.f.down&&!hostile(v.f,t))announceView(v,t.name+' je sražený!','Dojdi k němu a zmáčkni '+KEYLAB[v.i].interact+' pro oživení',true);
+  addFeed(t.downBy?t.downBy.name:null,t.name,t.downBy?'srazil':'je sražený',{me:!!(t.view||(t.downBy&&t.downBy.view))});
+  if(t.downBy&&t.downBy.view)announceView(t.downBy.view,'Sražen: '+t.name,'Dorazíš ho střelbou');
+  checkSquadWipe(t);
+}
+function checkSquadWipe(t){
+  if(MODE!=='br')return;const key=teamKey(t);
+  if(fighters.some(o=>o.alive&&!o.down&&teamKey(o)===key))return;
+  for(const o of fighters)if(o.alive&&o.down&&teamKey(o)===key)kill(o,o.downBy,'dorazil');
+}
+function startRevive(f,o){if(!o||!o.down||f.down)return;f.useKind='revive';f.useRef=o;f.useT=4;f.useMax=4;f.reloadT=0;o.helper=f;sfxAt('pickup',f.pos,0.6);}
+function revive(o,f){
+  o.down=false;o.hp=30;o.downBy=null;o.helper=null;o.mesh.rotation.x=0;
+  for(let k=0;k<16;k++)spawnParticle(o.pos.x,o.pos.y+1,o.pos.z,rnd(-2,2),rnd(1,4),rnd(-2,2),0x6cff8a,0.8);
+  sfxAt('heal',o.pos,1);addFeed(f.name,o.name,'oživil',{me:!!(o.view||f.view)});
+  if(o.view)announceView(o.view,'Oživil tě '+f.name+'!','Máš 30 životů, dej si lékárničku');
+  if(f.view)announceView(f.view,'Oživil jsi '+o.name,'');
+}
+function updateDowned(f,dt){
+  // bleeding out
+  f.hp-=dt*(f.helper&&f.helper.useKind==='revive'&&f.helper.useRef===f?0:4);
+  if(f.hp<=0){kill(f,f.downBy,'vykrvácel');return;}
+  if(!f.view){let best=null,bd=1e9;for(const o of fighters){if(o===f||!o.alive||o.down||hostile(o,f))continue;const d=o.pos.distanceTo(f.pos);if(d<bd){bd=d;best=o;}}
+    let wx=0,wz=0;if(best&&bd>2&&!(f.helper&&f.helper.useKind==='revive')){wx=(best.pos.x-f.pos.x)/bd;wz=(best.pos.z-f.pos.z)/bd;f.yaw=yawTo(wx,wz);}
+    physics(f,dt,wx,wz,1.8,false,'ground');}
+}
 function kill(t,src,wname){
-  if(!t.alive)return;
+  if(!t.alive)return;t.down=false;
   if(t.boss){bossDefeated(t,src);return;}
   if(t.vehicle)exitVehicle(t,true);
   t.alive=false;t.hp=0;t.burstQ=0;
@@ -2441,6 +2474,7 @@ function kill(t,src,wname){
   else addFeed(null,t.name,wname||'podlehl bouři',{me,fin:fin&&MODE==='bw'});
   if(src&&src.view&&src!==t){sfxAt('elim',src.pos,1);announceView(src.view,'Vyřazen: '+t.name,'');}
   if(t.view)onHumanDown(t,src,fin);
+  if(MODE==='br')checkSquadWipe(t);
   checkEnd();
 }
 function onHumanDown(f,src,fin){
@@ -2526,12 +2560,16 @@ function giveItem(f,p){
 }
 function pickupLabel(p){return p.type==='weapon'?`${WEAPONS[p.w.kind].name} <span style="color:${RARITY[p.w.rarity].c}">(${RARITY[p.w.rarity].n})</span>`:'';}
 function startUse(f,kind){
+  if(f.down)return;
   if(kind==='med'&&(f.meds<=0||f.hp>=100))return;
   if(kind==='shield'&&(f.shields<=0||f.shield>=100))return;
   f.useKind=kind;f.useT=kind==='med'?3:2;f.useMax=f.useT;f.reloadT=0;
 }
 function updateUse(f,dt){
-  if(!f.useKind)return;f.useT-=dt;
+  if(!f.useKind)return;
+  if(f.useKind==='revive'){const o=f.useRef;if(!o||!o.alive||!o.down||o.pos.distanceTo(f.pos)>3.2||f.down){if(o&&o.helper===f)o.helper=null;f.useKind=null;return;}
+    f.useT-=dt;if(f.useT<=0){f.useKind=null;revive(o,f);}return;}
+  f.useT-=dt;
   if(f.useT<=0){if(f.useKind==='med'){f.meds--;f.hp=Math.min(100,f.hp+50);}else{f.shields--;f.shield=Math.min(100,f.shield+50);}
     sfxAt('heal',f.pos,f.view?1:0.5);f.useKind=null;}
 }
@@ -2575,6 +2613,8 @@ function botThinkBR(b){
   if(fz){const dx=b.pos.x-fz.x,dz=b.pos.z-fz.z,d=Math.hypot(dx,dz)||1;ai.goal={x:b.pos.x+dx/d*30,z:b.pos.z+dz/d*30,kind:'zone'};ai.goalT=3;return;}
   const st=strikes.find(s=>s.phase==='count'&&Math.hypot(b.pos.x-s.x,b.pos.z-s.z)<NUKE.mod+10);
   if(st){const dx=b.pos.x-st.x,dz=b.pos.z-st.z,d=Math.hypot(dx,dz)||1;ai.goal={x:b.pos.x+dx/d*60,z:b.pos.z+dz/d*60,kind:'zone'};ai.goalT=3;return;}
+  if(!(ai.target&&ai.los)){let dm=null,dd=70;for(const o of fighters){if(o===b||!o.alive||!o.down||hostile(o,b))continue;const d=o.pos.distanceTo(b.pos);if(d<dd){dd=d;dm=o;}}
+    if(dm){ai.goal={x:dm.pos.x,z:dm.pos.z,kind:'revive',ref:dm};ai.goalT=2;return;}}
   if(outside&&(inStorm(b.pos)||storm.state==='shrink'||storm.t<25)){ai.goal={x:sx+rnd(-5,5),z:sz+rnd(-5,5),kind:'zone'};return;}
   if(ai.goal&&ai.goal.kind==='chest'&&!chests.includes(ai.goal.ref))ai.goal=null;
   if(ai.goal&&ai.goal.kind==='pickup'&&!pickups.includes(ai.goal.ref))ai.goal=null;
@@ -2714,7 +2754,8 @@ function botGoalBR(b,dt){
   const g=ai.goal;
   if(g&&!b.useKind){
     const dx=g.x-b.pos.x,dz=g.z-b.pos.z,d=Math.hypot(dx,dz);
-    if(g.kind==='chest'&&d<2.4){if(chests.includes(g.ref))openChest(g.ref,b);ai.goal=null;ai.goalT=0;}
+    if(g.kind==='revive'){if(!g.ref.alive||!g.ref.down){ai.goal=null;}else if(d<2.2){startRevive(b,g.ref);}else{wx=dx/d;wz=dz/d;b.yaw=yawTo(dx,dz);speed=9.5;}}
+    else if(g.kind==='chest'&&d<2.4){if(chests.includes(g.ref))openChest(g.ref,b);ai.goal=null;ai.goalT=0;}
     else if(g.kind==='pickup'&&d<1.6){ai.goal=null;ai.goalT=0;}
     else if(g.kind==='tree'&&d<g.ref.r+1.6){b.cur=0;b.yaw=yawTo(dx,dz);fire(b,aimDirOf(b.yaw,0));}
     else if(d>1){wx=dx/d;wz=dz/d;b.yaw=yawTo(dx,dz);if(g.kind==='zone'||inStorm(b.pos))speed=9.5;}
@@ -2971,6 +3012,7 @@ function viewAction(v,act,arg){
   if(v.shopOpen){if(act==='interact'||act==='xbtn'||act==='map')closeShop(v);return;}
   if(act==='map'){if(v.aimFor==='mark'){endMark(v);return;}if(v.nuke.state!=='aim'&&markAllowed(v)&&!v.mapOpen){startMark(v);return;}if(v.nuke.state!=='aim')v.mapOpen=!v.mapOpen;return;}
   if(!p.alive||matchOver)return;
+  if(p.down)return;
   if(v.nuke.state==='aim'){if(v.aimFor==='mark'){if(act==='nuke'||act==='interact')endMark(v);return;}if(act==='nuke'){v.nuke.state='ready';v.mapOpen=false;}return;}
   switch(act){
     case 'slot':if(v.build){if(arg<3)v.buildType=['wall','floor','ramp'][arg];else if(MODE==='bw'&&arg<6){p.bmat=BMAT_ORDER[arg-3];}sfxAt('pickup',p.pos,0.3);break;}if(p.slots[arg]){p.cur=arg;p.reloadT=0;p.fireCD=Math.max(p.fireCD,0.2);v.build=false;p.useKind=null;}break;
@@ -2991,6 +3033,8 @@ function viewAction(v,act,arg){
 function findInteract(p){
   if(!p.alive||p.state!=='ground')return null;
   if(p.vehicle)return{kind:'exit',ref:p.vehicle};
+  if(p.down)return null;
+  if(MODE==='br')for(const o of fighters)if(o!==p&&o.alive&&o.down&&!hostile(o,p)&&o.pos.distanceTo(p.pos)<2.8)return{kind:'revive',ref:o};
   let best=null,bd=3;
   for(const B of bunkers)if(B.door&&B.door.pos.distanceTo(p.pos.clone().setY(p.pos.y+1.2))<2.6)return{kind:'door',ref:B};
   if(MODE==='bw'){const bi=bunkerInteract(p);if(bi)return bi;}
@@ -3002,6 +3046,7 @@ function findInteract(p){
   return best;
 }
 function interact(v){const it=v.near;if(!it)return;
+  if(it.kind==='revive'){startRevive(v.f,it.ref);return;}
   if(it.kind==='exit'){exitVehicle(v.f);return;}if(it.kind==='vehicle'){enterVehicle(v.f,it.ref,it.seat);return;}if(it.kind==='door'){setBunkerDoor(it.ref,!it.ref.doorOpen);return;}if(it.kind==='shop'){openShop(v);return;}
   if(it.kind==='upg'){openShop(v,UPG,'Vylepšení v krytu');return;}
   if(it.kind==='vault'){vaultDeposit(v.f);return;}
@@ -3039,6 +3084,7 @@ function humanUpdate(v,dt){
   const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),rx=Math.cos(p.yaw),rz=-Math.sin(p.yaw);
   const ix=fx*I.mz+rx*I.mx,iz=fz*I.mz+rz*I.mx;
   if(p.state==='fall'||p.state==='glide'){physics(p,dt,ix,iz,p.state==='fall'?20:13,false,p.state);return;}
+  if(p.down){v.build=false;for(const k in v.ghost)v.ghost[k].visible=false;physics(p,dt,ix,iz,1.8,false,'ground');return;}
   const ads=I.ads&&!v.build&&p.weapon.kind!=='pickaxe';
   let speed=I.sprint?10:7;if(ads)speed=4.2;if(p.useKind)speed=2.5;if(MODE==='bw'&&p.team&&p.team.speed)speed*=1.15;
   physics(p,dt,ix,iz,speed,I.jump,'ground');
@@ -3064,6 +3110,7 @@ function animateFighter(f,dt){
   const u=f.mesh.userData;f.mesh.position.copy(f.pos);f.mesh.rotation.y=f.yaw;
   if(f.vehicle&&f.vehicle.def.sit[f.seat]){u.glider.visible=false;f.mesh.rotation.x=0;u.hipL.rotation.x=1.45;u.hipR.rotation.x=1.45;u.shL.rotation.set(1.15,0,-0.15);u.shR.rotation.set(1.15,0,0.15);u.gun.visible=false;u.pickG.visible=false;return;}
   const sp=f.vehicle?0:Math.hypot(f.vel.x,f.vel.z);
+  if(f.down){u.glider.visible=false;f.mesh.rotation.x=-1.3;f.walk+=dt*sp*3;const s=Math.sin(f.walk)*0.5;u.shL.rotation.set(2.6+s,0,-0.2);u.shR.rotation.set(2.6-s,0,0.2);u.hipL.rotation.x=s*0.5;u.hipR.rotation.x=-s*0.5;u.gun.visible=false;u.pickG.visible=false;return;}
   if(f.state==='fall'){u.glider.visible=false;f.mesh.rotation.x=-0.9;u.shL.rotation.set(0,0,-1.3);u.shR.rotation.set(0,0,1.3);u.hipL.rotation.x=0.3;u.hipR.rotation.x=0.3;u.gun.visible=false;u.pickG.visible=false;return;}
   if(f.state==='glide'){u.glider.visible=true;f.mesh.rotation.x=0;u.shL.rotation.set(0,0,-2.6);u.shR.rotation.set(0,0,2.6);u.hipL.rotation.x=0.2;u.hipR.rotation.x=-0.1;u.gun.visible=false;u.pickG.visible=false;return;}
   u.glider.visible=false;f.mesh.rotation.x=0;
@@ -3121,6 +3168,7 @@ function updateHUD(v,dt){
     else if(n.kind==='door')pr=`<kbd>${L.interact}</kbd>${n.ref.doorOpen?'Zavřít':'Otevřít'} tlakové dveře`;
     else if(n.kind==='shop')pr=`<kbd>${L.interact}</kbd>Obchod`;
     else if(n.kind==='upg')pr=`<kbd>${L.interact}</kbd>Vylepšení za diamanty`;
+    else if(n.kind==='revive')pr=p.useKind==='revive'?'':`<kbd>${L.interact}</kbd>Oživit ${esc(n.ref.name)}`;
     else if(n.kind==='vault')pr=`<kbd>${L.interact}</kbd>Vložit cihly do trezoru (${n.ref.vault.paid} / ${VAULT_COST})`;
     else if(n.kind==='disp')pr=n.ref.team&&!teamOut(n.ref.team)?`<kbd>${L.interact}</kbd>Atomovka na tým ${n.ref.team.name} (1 jádro, máš ${p.res.core})`:'Tento tým už je venku';
     else if(n.kind==='button')pr=`<kbd>${L.interact}</kbd>VELKÉ TLAČÍTKO: atomovky na všechny (3 jádra, máš ${p.res.core})`;
@@ -3129,6 +3177,7 @@ function updateHUD(v,dt){
   let bh='';
   if(own.alive&&own.state==='bus')bh=`<kbd>${L.jump}</kbd>Vyskočit z lodi · <kbd>${L.map}</kbd>Označit místo dopadu`;
   else if(own.alive&&(own.state==='fall'||own.state==='glide'))bh=`Řiď pád pohybem a mířením · <kbd>${L.map}</kbd>Označit místo`;
+  else if(own.alive&&own.down)bh=`Jsi sražený · krvácíš ${Math.ceil(own.hp/4)} s · plaz se ke spoluhráči`;
   else if(own.alive&&own.vehicle){const vv=own.vehicle;bh=`${vv.def.name} · ${Math.max(0,Math.round(vv.hp/vv.def.hp*100))} % · ${Math.round(Math.abs(vv.speed)*3.6)} km/h`;}
   else if(own.alive&&inBunker(own)&&inBunker(own).underground)bh='V krytu pod zemí · tady tě atomovka nezabije';
   else if(own.alive&&inBunker(own))bh=inBunker(own).doorOpen?'V krytu · dveře otevřené, ochrana jen částečná':'V krytu · dveře zavřené, chrání před tlakovou vlnou i spadem';
@@ -3142,7 +3191,8 @@ function updateHUD(v,dt){
     else html=`<b>VYŘAZEN ${v.deathMsg}</b>${own.lastHitBy?'Vyřadil tě '+esc(own.lastHitBy.name):'Bouře tě dostala'}`;
     setT(v,'dc',E.death,html);E.death.hidden=false;
   }else E.death.hidden=true;
-  if(p.useKind&&p===own){E.usebar.hidden=false;E.useFill.style.width=(100*(1-p.useT/p.useMax))+'%';setT(v,'ut',E.useText,p.useKind==='med'?'Ošetřuji se…':'Piju štít…');}else E.usebar.hidden=true;
+  if(p.useKind&&p===own){E.usebar.hidden=false;E.useFill.style.width=(100*(1-p.useT/p.useMax))+'%';setT(v,'ut',E.useText,p.useKind==='med'?'Ošetřuji se…':p.useKind==='revive'?'Oživuji '+esc(p.useRef.name)+'…':'Piju štít…');}
+  else if(p.down&&p===own&&p.helper&&p.helper.useKind==='revive'){E.usebar.hidden=false;E.useFill.style.width=(100*(1-p.helper.useT/p.helper.useMax))+'%';setT(v,'ut',E.useText,esc(p.helper.name)+' tě oživuje…');}else E.usebar.hidden=true;
   E.storm.style.opacity=MODE==='br'&&p.alive&&p.state==='ground'&&inStorm(p.pos)?1:0;
   E.radfx.style.opacity=v.rad?1:0;v.rad=false;
   v.hurt=Math.max(0,v.hurt-dt*2.2);E.hurt.style.opacity=v.hurt;
@@ -3263,6 +3313,7 @@ function update(dt,now){
         const above=f.pos.y-Math.max(terrainH(f.pos.x,f.pos.z),0);
         if(f.state==='fall'&&above<42)f.state='glide';
         if(f.onGround){f.state='ground';f.vel.set(0,0,0);for(let k=0;k<14;k++)spawnParticle(f.pos.x,f.pos.y+0.2,f.pos.z,rnd(-4,4),rnd(0.5,2.5),rnd(-4,4),0xd8c9a0,0.7,1.6);if(f.view)announceView(f.view,'Přistání!','Najdi truhlu a zbraň');}
+      }else if(f.down){updateDowned(f,dt);if(!f.alive)continue;
       }else if(f.state==='ground'&&!f.view){
         const m=f.boss?bossUpdate(f,dt):botUpdate(f,dt);
         if(f.reloadT>0){f.reloadT-=dt;if(f.reloadT<=0){f.reloadT=0;finishReload(f);}}
@@ -3408,7 +3459,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
