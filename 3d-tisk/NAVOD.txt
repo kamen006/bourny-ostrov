@@ -1,0 +1,31 @@
+BOUŘNÝ OSTROV – kartička pro 3D tisk
+====================================
+
+Velikost: 85,6 × 54 mm (jako platební karta), tloušťka 2,2 mm.
+Deska 1,4 mm + vystouplý nápis, okraj a QR kód 0,8 mm.
+
+SOUBORY
+- karta-vse.stl     celá kartička najednou (pro tisk jednou barvou nebo s výměnou filamentu)
+- karta-zaklad.stl  jen deska      } pro tiskárnu s více barvami (AMS, MMU):
+- karta-relief.stl  jen nápis a QR } načti oba najednou jako jeden objekt a dej jim jiné barvy
+- bourny-ostrov-karta.scad  zdrojový model pro OpenSCAD (dá se upravit text, velikost…)
+- Bungee-Regular.ttf  písmo nápisu (nainstaluj, pokud chceš model upravovat v OpenSCADu)
+- nahled.png        jak má kartička vypadat
+
+DOPORUČENÉ NASTAVENÍ
+- Tryska 0,4 mm, výška vrstvy 0,2 mm (první vrstva 0,2 mm)
+- Výplň 100 % (kartička je tenká), bez podpor
+- Materiál PLA
+- Kartičku polož plochou stranou na podložku (tak jak je v souboru)
+
+DVĚ BARVY = ČITELNÝ QR KÓD
+QR kód jde naskenovat jen když je kontrastní. Nejlepší je:
+- deska BÍLÁ, nápis a QR kód ČERNÉ (nebo tmavě fialové).
+Tiskárna s jednou tryskou: v sliceru (Prusa/Orca/Bambu/Cura) přidej
+"výměnu filamentu / pauzu" ve výšce 1,4 mm (začátek 8. vrstvy při 0,2 mm).
+Tiskárna se zastaví, vyměníš bílý filament za černý a pokračuješ.
+
+TIPY
+- Když se malé písmo adresy netiskne pěkně, zkus výšku vrstvy 0,12 mm.
+- Pokud QR kód nejde načíst, zkontroluj, že černé čtverečky nejsou "rozteklé"
+  (pomůže nižší teplota trysky nebo pomalejší tisk horních vrstev).
