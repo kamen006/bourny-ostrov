@@ -408,7 +408,10 @@ const SKY=0xc4e7fa;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,170,680);
 const camera=new THREE.PerspectiveCamera(72,1,0.1,2600);
-function resize(){const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+// if the graphics driver resets, keep the page alive and let three.js rebuild everything
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();},false);
+let _rsW=0,_rsH=0,_rsP=0;
+function resize(){const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;const pr=renderer.getPixelRatio();if(w===_rsW&&h===_rsH&&pr===_rsP)return;_rsW=w;_rsH=h;_rsP=pr;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xe2f4ff,0x6b8a46,0.74));
 const sun=new THREE.DirectionalLight(0xffeccc,1.08);
@@ -3309,7 +3312,7 @@ function autoPerf(dt){
   perfLv++;perfCD=2;
   const base=Math.min(window.devicePixelRatio||1,quality?1.5:1);
   const pr=[base,Math.min(base,1),0.85,0.75,0.6,0.5][perfLv];
-  renderer.setPixelRatio(pr);resize();
+  if(Math.abs(renderer.getPixelRatio()-pr)>0.01){renderer.setPixelRatio(pr);resize();}
   if(perfLv>=2&&sun.castShadow){sun.castShadow=false;}
   if(perfLv>=3)for(const im of vegIMs)im.count=Math.floor(im.userData.full*0.35);
   console.log('auto quality level',perfLv,'fps',fps.toFixed(0));
@@ -3339,7 +3342,8 @@ function render(){
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  const _t0=performance.now();update(dt,now);const _t1=performance.now();render();const _t2=performance.now();updateFps(dt);PERF.upd=PERF.upd*0.95+(_t1-_t0)*0.05;PERF.ren=PERF.ren*0.95+(_t2-_t1)*0.05;PERF.max=Math.max(PERF.max*0.995,_t1-_t0);autoPerf((now-perfLast)/1000);perfLast=now;
+  autoPerf((now-perfLast)/1000);perfLast=now;
+  const _t0=performance.now();update(dt,now);const _t1=performance.now();render();const _t2=performance.now();updateFps(dt);PERF.upd=PERF.upd*0.95+(_t1-_t0)*0.05;PERF.ren=PERF.ren*0.95+(_t2-_t1)*0.05;PERF.max=Math.max(PERF.max*0.995,_t1-_t0);
 }
 let perfLast=performance.now();
 
