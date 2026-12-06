@@ -233,6 +233,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
       <div class="opts">
         <div class="opt"><label>Hráči</label><div class="seg" id="optPlayers"><button data-v="1" class="on">1 hráč</button><button data-v="2">2 hráči · splitscreen</button></div></div>
         <div class="opt" id="rowBots"><label>Kdo hraje</label><div class="seg" id="optBots"><button data-v="1" class="on">Vy dva + boti</button><button data-v="0">Jen vy dva</button></div></div>
+        <div class="opt" id="rowCtl" style="grid-column:1/-1"><label>Ovládání pro 2 hráče</label><div class="seg" id="optCtl"><button data-v="auto" class="on">Automaticky</button><button data-v="kbpad">Hráč 1 klávesnice · Hráč 2 ovladač</button><button data-v="padkb">Hráč 1 ovladač · Hráč 2 klávesnice</button><button data-v="pads">Oba na ovladačích</button></div></div>
         <div class="opt" id="rowTeam"><label>Vy dva</label><div class="seg" id="optTeam"><button data-v="0" class="on">Proti sobě</button><button data-v="1">Spolu v týmu</button></div></div>
         <div class="opt" id="rowBRMap" style="grid-column:1/-1"><label>Mapa Battle royale</label><div class="seg" id="optBRMap"><button data-v="random" class="on">Náhodná</button><button data-v="classic">Slunečný ostrov</button><button data-v="winter">Zimní ostrov</button><button data-v="desert">Pouštní ostrov</button><button data-v="autumn">Podzimní ostrov</button><button data-v="night">Noční ostrov</button><button data-v="volcano">Sopečný ostrov</button><button data-v="candy">Cukrový ostrov</button><button data-v="toxic">Toxický ostrov</button></div></div>
         <div class="opt" id="rowMap" hidden style="grid-column:1/-1"><label>Mapa Bedwars</label><div class="seg" id="optMap"><button data-v="random" class="on">Náhodná</button><button data-v="sky">Nebeský hrad</button><button data-v="snow">Ledové vrcholy</button><button data-v="lava">Sopečné ostrovy</button><button data-v="desert">Pouštní pyramidy</button><button data-v="night">Noční ostrovy</button><button data-v="jungle">Džungle</button><button data-v="candy">Cukrová země</button><button data-v="space">Vesmírná stanice</button><button data-v="autumn">Podzimní les</button><button data-v="crystal">Krystalové jeskyně</button><button data-v="toxic">Toxická zóna</button><button data-v="beach">Tropická pláž</button><button data-v="aurora">Polární záře</button><button data-v="reef">Korálový útes</button></div></div>
@@ -393,6 +394,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
     <div class="card" style="align-items:center;text-align:center;margin:auto">
       <h2 class="logo" style="font-size:54px">PAUZA</h2>
       <div class="row" style="justify-content:center"><button class="btn" id="resumeBtn">POKRAČOVAT</button><button class="btn ghost" id="lobbyBtn">Zpět do lobby</button></div>
+      <div class="row" id="pauseCtlRow" style="justify-content:center"><button class="btn ghost" id="pauseCtlBtn" style="font-size:15px">Ovládání</button></div>
     </div>
   </div>
   <div id="end" class="overlay" hidden>
@@ -3082,16 +3084,28 @@ document.addEventListener('pointerlockchange',()=>{
 });
 function togglePause(force){
   if(!started)return;
-  paused=force===true?true:!paused;$('pause').hidden=!paused;mouseL=mouseR=false;
+  paused=force===true?true:!paused;$('pause').hidden=!paused;if(paused)pauseCtl();mouseL=mouseR=false;
   if(!paused){last=performance.now();lockPointer();}
 }
 function padsList(){try{return[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected);}catch(_){return[];}}
 // one controller: player 2 uses it (player 1 has keyboard+mouse); two controllers: 1st = player 1, 2nd = player 2
-function padFor(v){const l=padsList();if(views.length===1)return l[0]||null;if(l.length>=2)return l[v.i];return v.i===1?(l[0]||null):null;}
+// CTL chooses who gets a controller in splitscreen; keyboard keys (WASD+mouse for player 1, IJKL+arrows for player 2) always keep working
+let CTL='auto';try{CTL=localStorage.getItem('bo_ctl')||'auto';}catch(_){}
+function padFor(v){const l=padsList();if(views.length===1)return l[0]||null;
+  if(CTL==='kbpad')return v.i===1?(l[0]||null):null;
+  if(CTL==='padkb')return v.i===0?(l[0]||null):null;
+  if(CTL==='pads')return l[v.i]||null;
+  if(l.length>=2)return l[v.i];return v.i===1?(l[0]||null):null;}
+function ctlText(n){
+  if(HUMANS===1)return 'Ovladač ovládá tebe, klávesnice a myš fungují taky.';
+  if(CTL==='kbpad')return 'Hráč 1 hraje na klávesnici a myši, Hráč 2 na ovladači'+(n>=2?' (bere 1. ovladač).':'.');
+  if(CTL==='padkb')return 'Hráč 1 hraje na ovladači, Hráč 2 na klávesnici (IJKL, šipky, Enter).';
+  if(CTL==='pads')return n>=2?'1. ovladač = Hráč 1, 2. ovladač = Hráč 2.':'Připoj ještě jeden ovladač, každý hráč potřebuje svůj.';
+  return n>=2?'1. ovladač = Hráč 1, 2. ovladač = Hráč 2.':'Ovladač má Hráč 2, Hráč 1 hraje na klávesnici a myši.';}
 let lobbyPadPrev=[];
 function lobbyPads(){
   const l=padsList();const el=$('padInfo');
-  const txt=l.length?`Připojené ovladače: ${l.length}. `+(l.length>=2?'1. ovladač = Hráč 1, 2. ovladač = Hráč 2.':'Ovladač má Hráč 2 (při hře o samotě Hráč 1).')+' Start nebo A = HRÁT.':'Ovladač připoj a zmáčkni na něm libovolné tlačítko, prohlížeč ho pak uvidí.';
+  const txt=l.length?`Připojené ovladače: ${l.length}. `+ctlText(l.length)+' Start nebo A = HRÁT.':'Ovladač připoj a zmáčkni na něm libovolné tlačítko, prohlížeč ho pak uvidí.';
   if(el.textContent!==txt)el.textContent=txt;
   const now=l.map(g=>!!(g.buttons[9]&&g.buttons[9].pressed)||!!(g.buttons[0]&&g.buttons[0].pressed));
   if(!$('menu').hidden&&now.some((p,i)=>p&&!lobbyPadPrev[i]))startGame();
@@ -3530,7 +3544,7 @@ let perfLast=performance.now();
 // ================= lobby wiring =================
 function segBind(id,fn){const el=$(id);for(const b of el.querySelectorAll('button'))b.addEventListener('click',()=>{for(const x of el.querySelectorAll('button'))x.classList.toggle('on',x===b);fn(b.dataset.v);refreshLobby();});}
 function refreshLobby(){
-  $('rowMap').hidden=MODE!=='bw';$('rowBRMap').hidden=MODE!=='br';$('rowBots').hidden=HUMANS===1;$('rowTeam').hidden=!(HUMANS===2&&WITH_BOTS);$('p2keys').hidden=HUMANS===1;
+  $('rowMap').hidden=MODE!=='bw';$('rowBRMap').hidden=MODE!=='br';$('rowCtl').hidden=HUMANS===1;$('rowBots').hidden=HUMANS===1;$('rowTeam').hidden=!(HUMANS===2&&WITH_BOTS);$('p2keys').hidden=HUMANS===1;
   let note;
   if(MODE==='br')note=HUMANS===1?'25 hráčů: ty a 24 botů.':!WITH_BOTS?'Souboj jen vás dvou na celém ostrově. Bouře vás dožene k sobě.':TEAMUP?'Vy dva v týmu proti 23 botům. Navzájem se nezraníte.':'Vy dva a 23 botů, každý sám za sebe.';
   else note=HUMANS===1?'4 týmy po třech: ty a dva boti proti třem týmům botů.':!WITH_BOTS?'Dva ostrovy: Hráč 1 proti Hráči 2.':TEAMUP?'Vy dva a bot v jednom týmu proti třem týmům botů.':'Každý z vás má svůj tým se dvěma boty, k tomu dva týmy botů.';
@@ -3546,6 +3560,8 @@ segBind('optBots',v=>{WITH_BOTS=v==='1';});
 segBind('optTeam',v=>{TEAMUP=v==='1';});
 segBind('optMap',v=>{BW_MAP=v;});
 segBind('optBRMap',v=>{BR_MAP=v;});
+segBind('optCtl',v=>{CTL=v;try{localStorage.setItem('bo_ctl',v);}catch(_){}});
+for(const x of $('optCtl').querySelectorAll('button'))x.classList.toggle('on',x.dataset.v===CTL);
 segBind('diff',v=>{difficulty=+v;});
 segBind('qual',v=>{quality=+v;applyQuality(quality);});
 function applyQuality(q){
@@ -3633,6 +3649,10 @@ function toLobby(){
 }
 $('playBtn').addEventListener('click',startGame);
 $('resumeBtn').addEventListener('click',()=>togglePause());
+const CTL_ORDER=['auto','kbpad','padkb','pads'],CTL_NAME={auto:'Automaticky',kbpad:'Hráč 1 klávesnice · Hráč 2 ovladač',padkb:'Hráč 1 ovladač · Hráč 2 klávesnice',pads:'Oba na ovladačích'};
+function pauseCtl(){$('pauseCtlRow').hidden=views.length<2;$('pauseCtlBtn').textContent='Ovládání: '+CTL_NAME[CTL]+' (přepnout)';}
+$('pauseCtlBtn').addEventListener('click',()=>{CTL=CTL_ORDER[(CTL_ORDER.indexOf(CTL)+1)%4];try{localStorage.setItem('bo_ctl',CTL);}catch(_){}
+  for(const x of $('optCtl').querySelectorAll('button'))x.classList.toggle('on',x.dataset.v===CTL);for(const v of views)v.padPrev=[];pauseCtl();});
 $('lobbyBtn').addEventListener('click',toLobby);
 $('endLobbyBtn').addEventListener('click',toLobby);
 $('againBtn').addEventListener('click',()=>{if(document.activeElement)document.activeElement.blur();$('end').hidden=true;paused=false;newMatch();lockPointer();});
@@ -3646,7 +3666,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
