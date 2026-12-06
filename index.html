@@ -1,6 +1,6 @@
-<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Bouřný ostrov</title>
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#120f1f"><style>html,body{background:#120f1f;color:#f4f0ff;margin:0}</style></head><body><title>Bouřný ostrov</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: full-screen 3D canvas split into 1–2 views, each with its own corner HUD; single dark storm look by choice */
 :root{
@@ -373,7 +373,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="loading">Načítám ostrov…</div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script><script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 (function(){
 if(typeof THREE==='undefined'){document.getElementById('loading').textContent='Nepodařilo se načíst 3D knihovnu. Zkus stránku obnovit.';return;}
