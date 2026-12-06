@@ -167,6 +167,21 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .seg{display:flex;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}
 .seg button{font-family:var(--body);font-weight:700;font-size:14px;background:transparent;color:var(--dim);border:0;border-radius:7px;padding:8px 12px;cursor:pointer;flex:1 1 auto}
 .seg button.on{background:var(--storm);color:#fff}
+.acctBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.acctBar .who{font-weight:700;flex:1;min-width:150px}
+.acctBar .who b{font-family:var(--display);font-weight:400;color:var(--accent)}
+.acctBar .st{font-size:13px;color:var(--dim);width:100%}
+.btn.sm{font-size:14px;padding:8px 14px;box-shadow:0 3px 0 #b58a00}
+.btn.ghost.sm{box-shadow:inset 0 0 0 2px var(--line)}
+#acct{background:rgba(8,5,20,.93)!important;z-index:20}
+#acct .card{max-width:420px;background:#1b1534;border:1px solid var(--line);border-radius:14px;padding:22px;box-sizing:border-box}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;font:700 15px var(--body);padding:10px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.tabs button.on{border-color:var(--accent);color:var(--fg);background:rgba(255,210,63,.12)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.fld input{font:600 17px var(--body);padding:10px 12px;border-radius:8px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:var(--fg);user-select:text;-webkit-user-select:text}
+.fld input:focus{outline:none;border-color:var(--accent)}
+.err{color:var(--danger);font-weight:700;font-size:14px;margin:0;min-height:1em}
 .note{font-size:13px;color:var(--dim);margin:0}
 #pause,#end,#nukeInfo,#bunkerInfo{background:rgba(12,9,24,.8);backdrop-filter:blur(3px)}
 #end .big{font-family:var(--display);font-size:clamp(40px,8vw,100px);line-height:.95;margin:0;text-wrap:balance}
@@ -203,6 +218,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="menu" class="overlay">
     <div class="card">
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
+      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><span class="st" id="acctStats"></span></div>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
         <button class="mode" data-m="br" data-var="duo"><b>Dvojice</b><span>Battle royale ve dvojicích. Ty a parťák proti 11 dalším dvojicím. Ve vzducholodi označ na mapě, kam padáte. Sraženého parťáka oživíš klávesou E.</span></button>
@@ -263,6 +279,20 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
     </div>
   </div>
 
+  <div id="acct" class="overlay" hidden style="background:rgba(10,6,24,.82)">
+    <div class="card">
+      <h2 class="logo" style="font-size:30px;margin:0">ÚČET HRÁČE</h2>
+      <div class="tabs"><button data-t="login" class="on">Přihlášení</button><button data-t="reg">Registrace</button></div>
+      <form id="acctForm" autocomplete="on" style="display:flex;flex-direction:column;gap:12px">
+        <label class="fld">Přezdívka<input id="acctName" name="username" autocomplete="username" maxlength="16" required></label>
+        <label class="fld">Heslo<input id="acctPass" name="password" type="password" autocomplete="current-password" required></label>
+        <label class="fld" id="acctPass2Row" hidden>Heslo znovu<input id="acctPass2" type="password" autocomplete="new-password"></label>
+        <p class="err" id="acctErr"></p>
+        <div class="row"><button class="btn" id="acctSubmit" type="submit">PŘIHLÁSIT</button><button class="btn ghost" id="acctClose" type="button">Zpět</button></div>
+      </form>
+      <p class="note">Účet se ukládá v tomhle prohlížeči na tomhle zařízení. Ukládá se přezdívka, výsledky zápasů a heslo jen v zašifrované podobě (hash). Na jiném počítači nebo v jiném prohlížeči je potřeba nový účet.</p>
+    </div>
+  </div>
   <div id="nukeInfo" class="overlay" hidden>
     <div class="card">
       <h2 class="logo" style="font-size:clamp(30px,5vw,54px)">ATOMOVKY <span>VE SKUTEČNOSTI</span></h2>
@@ -2218,7 +2248,7 @@ function setupBR(){
   if(bunker){for(const c of bunker.chests)spawnChest(c);const sp=bunker.supply;spawnPickup({type:'med',amount:1},sp[0].x,sp[0].z,bunker.F);spawnPickup({type:'shield',amount:1},sp[1].x,sp[1].z,bunker.F);spawnPickup({type:'weapon',w:newWeapon('grenade',2)},sp[2].x,sp[2].z,bunker.F);}
   spawnVehiclesBR();
   const SQ=VAR==='squad'||VAR==='duo';const SQS=VAR==='duo'?2:3;const sqCol=[];const sqN=[];
-  for(let i=0;i<HUMANS;i++){const f=makeHuman(i,HUMANS===1?'Ty':'Hráč '+(i+1),HUMAN_COLS[i]);if(HUMANS===2&&TEAMUP&&WITH_BOTS)f.squad='H';
+  for(let i=0;i<HUMANS;i++){const f=makeHuman(i,(i===0&&ACC.name())||(HUMANS===1?'Ty':'Hráč '+(i+1)),HUMAN_COLS[i]);if(HUMANS===2&&TEAMUP&&WITH_BOTS)f.squad='H';
     if(SQ){const k=HUMANS===2&&TEAMUP&&WITH_BOTS?0:i;f.squad='S'+k;sqCol[k]=HUMAN_COLS[k];sqN[k]=(sqN[k]||0)+1;}}
   const nb=WITH_BOTS?(SQ?24:25)-HUMANS:0;const names=BOT_NAMES.slice().sort(()=>Math.random()-0.5);
   for(let i=0;i<nb;i++){let col=SUIT_COLS[i%SUIT_COLS.length],sq=null;
@@ -2241,10 +2271,10 @@ function setupBW(){
   for(let i=0;i<nT;i++){const d=TEAM_DEF[i];teams.push({id:i,name:d.name,col:d.col,css:d.css,u:d.u,members:[],gens:null,bed:null,gen:null,spawn:null,shop:null,bunker:null,genLv:0,prot:false,sharp:false});}
   buildArena(nT);decorateBW();
   const add=(f,tm)=>{f.team=tm;tm.members.push(f);};
-  if(HUMANS===1){add(makeHuman(0,'Ty',teams[0].col),teams[0]);}
-  else if(!WITH_BOTS){add(makeHuman(0,'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[1].col),teams[1]);}
-  else if(TEAMUP){add(makeHuman(0,'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[0].col),teams[0]);}
-  else{add(makeHuman(0,'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[1].col),teams[1]);}
+  if(HUMANS===1){add(makeHuman(0,ACC.name()||'Ty',teams[0].col),teams[0]);}
+  else if(!WITH_BOTS){add(makeHuman(0,ACC.name()||'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[1].col),teams[1]);}
+  else if(TEAMUP){add(makeHuman(0,ACC.name()||'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[0].col),teams[0]);}
+  else{add(makeHuman(0,ACC.name()||'Hráč 1',teams[0].col),teams[0]);add(makeHuman(1,'Hráč 2',teams[1].col),teams[1]);}
   if(WITH_BOTS){const names=BOT_NAMES.slice().sort(()=>Math.random()-0.5);let k=0;
     for(const tm of teams)while(tm.members.length<3){const b=makeBot(names[k++],tm.col);add(b,tm);}}
   for(const f of fighters){respawn(f,true);f.mats=30;}
@@ -2539,6 +2569,7 @@ function showEnd(w){
   $('endStats').innerHTML=views.map(v=>{const f=v.f;const pl=MODE==='br'?`<div><b>#${f.alive?1:f.place}</b>umístění</div>`:`<div><b>${f.team.name}</b>tým</div>`;
     return `<div class="pl">${views.length>1?`<h4>${esc(f.name)}</h4>`:''}${pl}<div><b>${f.kills}</b>vyřazení</div><div><b>${t}</b>čas</div></div>`;}).join('');
   $('specBtn').hidden=!!w||!fighters.some(f=>f.alive);
+  ACC.record(views[0].f,hw.includes(views[0].f));
 }
 
 // ================= pickups/inventory =================
@@ -3444,6 +3475,63 @@ const GPU_NAME=(()=>{try{const gl=renderer.getContext();const e=gl.getExtension(
 const SOFT_GL=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU_NAME);
 const fpsEl=document.createElement('div');fpsEl.id='fpsBox';fpsEl.hidden=true;$('app').appendChild(fpsEl);let fpsT=0,fpsN=0;
 function updateFps(dt){fpsN++;fpsT+=dt;if(fpsT<0.5)return;const f=Math.round(fpsN/fpsT);fpsT=0;fpsN=0;fpsEl.hidden=!started;fpsEl.textContent=f+' FPS';fpsEl.className=f<25?'bad':f<45?'mid':'';}
+
+// ================= accounts: local registration / login (stored in this browser) =================
+const ACC=(()=>{
+  const KA='bo_accounts',KS='bo_session';
+  const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
+  const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
+  let accounts=ld(KA,{}),cur=ld(KS,null);if(cur&&!accounts[cur.toLowerCase()])cur=null;
+  let recorded=-1;
+  const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  async function hash(pw,salt){
+    if(window.crypto&&crypto.subtle){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+      return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},km,256));}
+    let h=2166136261;for(const c of salt+pw){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return 'f'+(h>>>0).toString(16);
+  }
+  const acc=()=>cur?accounts[cur.toLowerCase()]:null;
+  function ui(){const a=acc();
+    $('acctLoginBtn').hidden=!!a;$('acctRegBtn').hidden=!!a;$('acctOutBtn').hidden=!a;
+    if(a){$('acctWho').innerHTML='Přihlášen: <b>'+esc(a.name)+'</b>';const s=a.stats;
+      $('acctStats').textContent=`Zápasy ${s.games} · výhry ${s.wins} · vyřazení ${s.kills} · nejlepší umístění ${s.best?'#'+s.best:'–'}`;}
+    else{$('acctWho').textContent='Hraješ jako host';$('acctStats').textContent='Přihlas se a hra ti bude počítat výhry a vyřazení.';}
+  }
+  let tab='login';
+  function setTab(t){tab=t;for(const b of document.querySelectorAll('#acct .tabs button'))b.classList.toggle('on',b.dataset.t===t);
+    $('acctPass2Row').hidden=t!=='reg';$('acctSubmit').textContent=t==='reg'?'ZAREGISTROVAT':'PŘIHLÁSIT';
+    $('acctPass').autocomplete=t==='reg'?'new-password':'current-password';$('acctErr').textContent='';}
+  function open(t){setTab(t);$('acct').hidden=false;$('acctName').value='';$('acctPass').value='';$('acctPass2').value='';setTimeout(()=>$('acctName').focus(),30);}
+  async function submit(e){e.preventDefault();const err=m=>{$('acctErr').textContent=m;};
+    const name=$('acctName').value.trim(),pw=$('acctPass').value,key=name.toLowerCase();
+    if(tab==='reg'){
+      if(!/^[\p{L}\p{N}_\- ]{3,16}$/u.test(name))return err('Přezdívka musí mít 3–16 znaků (písmena, čísla, mezera, _ nebo -).');
+      if(accounts[key])return err('Tahle přezdívka už je zabraná.');
+      if(pw.length<4)return err('Heslo musí mít aspoň 4 znaky.');
+      if(pw!==$('acctPass2').value)return err('Hesla se neshodují.');
+      const salt=hex(crypto.getRandomValues(new Uint8Array(12)));
+      accounts[key]={name,salt,hash:await hash(pw,salt),created:Date.now(),stats:{games:0,wins:0,kills:0,best:0}};
+      if(!sv(KA,accounts)){delete accounts[key];return err('Prohlížeč nedovolil uložit účet (soukromé okno nebo blokovaná data webu).');}
+    }else{
+      const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.');
+    }
+    cur=accounts[key].name;sv(KS,cur);$('acct').hidden=true;ui();
+  }
+  $('acctLoginBtn').addEventListener('click',()=>open('login'));
+  $('acctRegBtn').addEventListener('click',()=>open('reg'));
+  $('acctOutBtn').addEventListener('click',()=>{cur=null;try{localStorage.removeItem(KS);}catch(e){}ui();});
+  $('acctClose').addEventListener('click',()=>{$('acct').hidden=true;});
+  for(const b of document.querySelectorAll('#acct .tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
+  $('acctForm').addEventListener('submit',submit);
+  $('acct').addEventListener('keydown',e=>e.stopPropagation());
+  window.addEventListener('storage',()=>{accounts=ld(KA,{});ui();});
+  ui();
+  return {name:()=>{const a=acc();return a?a.name:null;},
+    record(f,won){const a=acc();if(!a||!f||recorded===matchSeq)return;recorded=matchSeq;
+      accounts=ld(KA,accounts);const b=accounts[cur.toLowerCase()];if(!b)return;const s=b.stats;
+      s.games++;if(won)s.wins++;s.kills+=f.kills||0;
+      if(MODE==='br'){const pl=won?1:(f.place||0);if(pl&&(!s.best||pl<s.best))s.best=pl;}else if(won&&(!s.best||s.best>1))s.best=1;
+      sv(KA,accounts);ui();}};
+})();
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
   if(!WITH_BOTS&&HUMANS===1)WITH_BOTS=true;
