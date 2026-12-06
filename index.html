@@ -203,7 +203,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
-        <button class="mode" data-m="br" data-var="squad"><b>Trojice</b><span>Battle royale v týmech po třech. Ty a dva boti proti sedmi dalším týmům. Spoluhráče nezraníš.</span></button>
+        <button class="mode" data-m="br" data-var="duo"><b>Dvojice</b><span>Battle royale ve dvojicích. Ty a parťák proti 11 dalším dvojicím. Ve vzducholodi označ na mapě, kam padáte.</span></button>
+        <button class="mode" data-m="br" data-var="squad"><b>Trojice</b><span>Battle royale v týmech po třech proti sedmi dalším týmům. Označ na mapě místo dopadu a spoluhráči poletí s tebou.</span></button>
         <button class="mode" data-m="br" data-var="rocket"><b>Raketová mánie</b><span>Každý začíná s raketometem a granáty. Na ostrově padají jen rakety. Stavění se hodí víc než kdy jindy.</span></button>
         <button class="mode" data-m="br" data-var="sniper"><b>Odstřelovači</b><span>Jen odstřelovačky a revolvery. Schovávej se, miř na hlavu a nestůj na kopci moc dlouho.</span></button>
         <button class="mode" data-m="br" data-var="storm"><b>Blesková bouře</b><span>Rychlý zápas na pár minut. Bouře se stahuje dvakrát rychleji a truhly dávají lepší zbraně.</span></button>
@@ -229,7 +230,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>1–5</kbd>zbraně</div>
           <div><kbd>Q</kbd>stavění: <kbd>F</kbd>stěna <kbd>X</kbd>podlaha <kbd>C</kbd>rampa</div>
           <div><kbd>H</kbd>lékárnička <kbd>G</kbd>štít</div>
-          <div><kbd>N</kbd>atomový úder <kbd>M</kbd>mapa</div>
+          <div><kbd>N</kbd>atomový úder <kbd>M</kbd>mapa, ve vzducholodi označí místo dopadu</div>
           <div><kbd>E</kbd>vozidlo, dveře krytu, obchod v Bedwars</div>
           <div><kbd>Q</kbd>stavění: dole se ukáže lišta, <kbd>1</kbd>–<kbd>3</kbd> díl, <kbd>4</kbd>–<kbd>6</kbd> materiál (nebo <kbd>T</kbd>)</div>
           <div><b>Ve vozidle:</b> <kbd>WASD</kbd>řízení, myš kamera, tank střílí levým tl.</div>
@@ -429,20 +430,20 @@ scene.add(cloudIM);
 
 // ================= terrain =================
 const _sandC=new THREE.Color(0.85,0.82,0.55);
-const HALF=300,SEG=150,CELL=4,GN=SEG+1;
-const POI_NAMES=['Stará Továrna','Mlýnská Lhota','Rezavý Přístav','Kamenné Pole','Houbový Háj','Větrná Hůrka','Žabí Bažina','Sluneční Skála'];
+const HALF=420,SEG=210,CELL=4,GN=SEG+1;
+const POI_NAMES=['Stará Továrna','Mlýnská Lhota','Rezavý Přístav','Kamenné Pole','Houbový Háj','Větrná Hůrka','Žabí Bažina','Sluneční Skála','Pirátská Pláž','Medová Farma','Ledová Zátoka','Tichý Les'];
 function baseHeight(x,z){
-  const d=Math.hypot(x,z)/255;
+  const d=Math.hypot(x,z)/357;
   const island=1-smooth(0.7,1.0,d);
   const n=fbm(x*0.011+31.7,z*0.011-12.3,4);
   const m=Math.max(0,fbm(x*0.0055+90.1,z*0.0055+5.5,3)-0.53)*150;
   return island*(4.5+(n-0.5)*26+m)+(island-1)*5;
 }
 const POIS=[];
-for(let k=0;k<8;k++){
+for(let k=0;k<12;k++){
   let x,z;
   if(k===0){const a=wr()*6.283,r=wr()*25;x=Math.cos(a)*r;z=Math.sin(a)*r;}
-  else{const a=(k-1)/7*6.283+wr()*0.45,r=105+wr()*80;x=Math.cos(a)*r;z=Math.sin(a)*r;}
+  else{const a=(k-1)/11*6.283+wr()*0.3,r=k%2?115+wr()*45:195+wr()*50;x=Math.cos(a)*r;z=Math.sin(a)*r;}
   const r=k===0?30:22+wr()*8;
   POIS.push({name:POI_NAMES[k],x,z,r,h:clamp(baseHeight(x,z),3,22)});
 }
@@ -498,7 +499,7 @@ function nearPOI(x,z,pad){for(const p of POIS)if(Math.hypot(x-p.x,z-p.z)<p.r+pad
     vertexShader:'#include <fog_pars_vertex>\nvarying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader:`uniform float uT;uniform sampler2D hTex;uniform vec3 sunDir,cDeep,cShal,cSky;varying vec3 vW;
 #include <fog_pars_fragment>
-void main(){vec2 uv=(vW.xz+300.)/600.;float h=-8.;
+void main(){vec2 uv=(vW.xz+${HALF}.)/${HALF*2}.;float h=-8.;
 if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){h=texture2D(hTex,uv*(${SEG}./${GN}.)+0.5/${GN}.).r*12.-8.;}
 float depth=max(-h,0.);vec2 p=vW.xz;float t=uT;
 vec3 n=normalize(vec3(sin(p.x*.35+t*1.3)*.07+sin(p.x*.9+p.y*.6+t*2.1)*.05+sin((p.x-p.y)*1.7+t*3.)*.03,1.,cos(p.y*.31+t*1.1)*.07+cos(p.y*.8-p.x*.5+t*1.9)*.05+cos((p.x+p.y)*1.9+t*2.7)*.03));
@@ -586,11 +587,11 @@ for(const p of POIS){
     else{const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.2,12),new THREE.MeshLambertMaterial({color:pick([0xc0392b,0x2e86c1,0x7d8c3a])}));bm.position.set(x,p.h+0.6,z);bm.castShadow=true;scene.add(bm);
       statics.push({min:new V3(x-0.42,p.h,z-0.42),max:new V3(x+0.42,p.h+1.2,z+0.42)});}}
 }
-for(let i=0;i<34;i++){
-  for(let t=0;t<30;t++){const x=(wr()-0.5)*480,z=(wr()-0.5)*480;const h=terrainH(x,z);if(h<1.5||nearPOI(x,z,4))continue;chestSpots.push({x,z,y:h,rot:wr()*6.28});break;}
+for(let i=0;i<60;i++){
+  for(let t=0;t<30;t++){const x=(wr()-0.5)*670,z=(wr()-0.5)*670;const h=terrainH(x,z);if(h<1.5||nearPOI(x,z,4))continue;chestSpots.push({x,z,y:h,rot:wr()*6.28});break;}
 }
-for(let i=0;i<40;i++){
-  for(let t=0;t<30;t++){const x=(wr()-0.5)*480,z=(wr()-0.5)*480;const h=terrainH(x,z);if(h<1.5)continue;lootSpots.push({x,z,y:null});break;}
+for(let i=0;i<70;i++){
+  for(let t=0;t<30;t++){const x=(wr()-0.5)*670,z=(wr()-0.5)*670;const h=terrainH(x,z);if(h<1.5)continue;lootSpots.push({x,z,y:null});break;}
 }
 
 // ================= trees & rocks =================
@@ -603,14 +604,14 @@ const crown3Geo=new THREE.ConeGeometry(1.2,2.8,7);crown3Geo.translate(0,8.3,0);
 const blobGeo=new THREE.IcosahedronGeometry(2.3,0);blobGeo.translate(0,5.4,0);
 const blob2Geo=new THREE.IcosahedronGeometry(1.6,0);blob2Geo.translate(1.1,6.6,0.5);
 const rockGeo=new THREE.DodecahedronGeometry(1,0);
-for(let i=0;i<480;i++){
-  const x=(wr()-0.5)*500,z=(wr()-0.5)*500;const y=terrainH(x,z);
+for(let i=0;i<900;i++){
+  const x=(wr()-0.5)*700,z=(wr()-0.5)*700;const y=terrainH(x,z);
   if(y<1.6||y>40||nearPOI(x,z,5))continue;
   const s=0.8+wr()*0.55;
   trees.push({x,z,y,s,r:0.55*s,y0:y,y1:y+8*s,hp:120,maxHp:120,alive:true,rot:wr()*6.28,shade:wr(),kind:(y>14||wr()<0.5)?'pine':'round'});
 }
-for(let i=0;i<150;i++){
-  const x=(wr()-0.5)*500,z=(wr()-0.5)*500;const y=terrainH(x,z);
+for(let i=0;i<280;i++){
+  const x=(wr()-0.5)*700,z=(wr()-0.5)*700;const y=terrainH(x,z);
   if(y<0.8||nearPOI(x,z,4))continue;
   const s=0.8+wr()*0.9;
   rocks.push({x,z,y,s,r:1.45*s,y0:y-1,y1:y+1.3*s,hp:180,maxHp:180,alive:true,rot:wr()*6.28,shade:wr()});
@@ -1093,8 +1094,8 @@ function sfxAt(kind,pos,vol){
 }
 
 // ================= storm =================
-const PHASES=[{wait:55,shrink:40,r:165,dmg:1},{wait:40,shrink:32,r:100,dmg:2},{wait:32,shrink:28,r:58,dmg:4},{wait:26,shrink:24,r:28,dmg:7},{wait:20,shrink:22,r:10,dmg:10},{wait:12,shrink:25,r:0,dmg:15}];
-const storm={phase:0,state:'wait',t:0,cx:0,cz:0,r:340,fx:0,fz:0,fr:340,tx:0,tz:0,tr:165,dmg:1};
+const PHASES=[{wait:65,shrink:50,r:230,dmg:1},{wait:45,shrink:38,r:130,dmg:2},{wait:32,shrink:28,r:58,dmg:4},{wait:26,shrink:24,r:28,dmg:7},{wait:20,shrink:22,r:10,dmg:10},{wait:12,shrink:25,r:0,dmg:15}];
+const storm={phase:0,state:'wait',t:0,cx:0,cz:0,r:470,fx:0,fz:0,fr:470,tx:0,tz:0,tr:230,dmg:1};
 const stormMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uOut:{value:0}},transparent:true,side:THREE.DoubleSide,depthWrite:false,
   vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:`uniform float uT,uOut;varying vec3 vW;
@@ -1116,11 +1117,11 @@ function stormNext(){
   const p=PHASES[storm.phase];storm.fx=storm.cx;storm.fz=storm.cz;storm.fr=storm.r;storm.tr=p.r;
   const maxOff=Math.max(0,storm.r-p.r)*0.85;
   for(let i=0;i<30;i++){const a=Math.random()*6.283,o=Math.sqrt(Math.random())*maxOff;const x=storm.cx+Math.cos(a)*o,z=storm.cz+Math.sin(a)*o;
-    if(Math.hypot(x,z)<230&&terrainH(x,z)>1.5||i===29){storm.tx=x;storm.tz=z;break;}}
+    if(Math.hypot(x,z)<320&&terrainH(x,z)>1.5||i===29){storm.tx=x;storm.tz=z;break;}}
   storm.state='wait';storm.t=p.wait*STORM_K();storm.dmg=p.dmg;
 }
 const STORM_K=()=>VAR==='storm'?0.45:1;
-function stormReset(){Object.assign(storm,{phase:0,cx:0,cz:0,r:340});stormNext();}
+function stormReset(){Object.assign(storm,{phase:0,cx:0,cz:0,r:470});stormNext();}
 function updateStorm(dt){
   storm.t-=dt;
   if(storm.state==='wait'&&storm.t<=0){storm.state='shrink';storm.t=PHASES[storm.phase].shrink*STORM_K();announce('Bouře se stahuje!','Vrať se do bezpečné zóny');sfxAt('storm',null,1);}
@@ -1150,8 +1151,8 @@ const bus={t:0,dur:30,a:new V3(),b:new V3(),pos:new V3(),active:false,mesh:null,
 function busReset(){
   const a=Math.random()*6.283;const off=rnd(-60,60);
   const px=-Math.sin(a)*off,pz=Math.cos(a)*off;
-  bus.a.set(px-Math.cos(a)*330,125,pz-Math.sin(a)*330);bus.b.set(px+Math.cos(a)*330,125,pz+Math.sin(a)*330);
-  bus.dir.copy(bus.b).sub(bus.a).normalize();bus.t=0;bus.dur=28;bus.active=true;bus.mesh.visible=true;
+  bus.a.set(px-Math.cos(a)*450,125,pz-Math.sin(a)*450);bus.b.set(px+Math.cos(a)*450,125,pz+Math.sin(a)*450);
+  bus.dir.copy(bus.b).sub(bus.a).normalize();bus.t=0;bus.dur=36;bus.active=true;bus.mesh.visible=true;
   bus.mesh.rotation.y=Math.atan2(-bus.dir.x,-bus.dir.z);
 }
 
@@ -1409,12 +1410,12 @@ function findVehicleSpot(cx,cz,spread){
   return null;
 }
 function spawnVehiclesBR(){
-  const plan=['jeep','jeep','jeep','jeep','jeep','quad','quad','quad','quad','tank'];
+  const plan=['jeep','jeep','jeep','jeep','jeep','jeep','jeep','quad','quad','quad','quad','quad','tank','tank'];
   plan.forEach((type,i)=>{
     let s=null;
     if(i===0&&bunker)s=findVehicleSpot(bunker.x,bunker.z+22,8);
     if(!s){const p=POIS[(i*3+Math.floor(Math.random()*8))%POIS.length];const a=Math.random()*6.28;s=findVehicleSpot(p.x+Math.cos(a)*(p.r+10),p.z+Math.sin(a)*(p.r+10),10);}
-    if(!s)s=findVehicleSpot(0,0,220);
+    if(!s)s=findVehicleSpot(0,0,300);
     if(s)spawnVehicle(type,s.x,s.z,Math.random()*6.28);
   });
 }
@@ -1429,7 +1430,7 @@ function buildBunker(){
   // pick a flat spot away from towns
   let best=null;
   for(let t=0;t<400&&!best;t++){
-    const a=wr()*6.283,r=70+wr()*140;const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const a=wr()*6.283,r=70+wr()*190;const x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(nearPOI(x,z,22))continue;
     let mn=1e9,mx=-1e9;for(let ix=-12;ix<=15;ix+=3)for(let iz=-9;iz<=12;iz+=3){const h=terrainH(x+ix,z+iz);mn=Math.min(mn,h);mx=Math.max(mx,h);}
     if(mn<2.5||mx-mn>3.2)continue;
@@ -2095,8 +2096,8 @@ const VIEW_HTML=`<div class="vfx vignette"></div><div class="vfx stormfx"></div>
 <div class="bigmap" hidden><canvas width="800" height="800"></canvas><div class="mapHint"></div></div>
 <div class="vfx flashfx"></div>`;
 const KEYLAB=[
-  {interact:'E',bmat:'T',jump:'Mezerník',build:{wall:'F',floor:'X',ramp:'C'},nuke:'N',heal:'H',shield:'G'},
-  {interact:'O',bmat:'8',jump:'Pravý Ctrl',build:{wall:'P',floor:'P',ramp:'P'},nuke:'Backspace',heal:'9',shield:'0'}
+  {interact:'E',map:'M',bmat:'T',jump:'Mezerník',build:{wall:'F',floor:'X',ramp:'C'},nuke:'N',heal:'H',shield:'G'},
+  {interact:'O',map:'Ů',bmat:'8',jump:'Pravý Ctrl',build:{wall:'P',floor:'P',ramp:'P'},nuke:'Backspace',heal:'9',shield:'0'}
 ];
 function makeView(i){
   const root=document.createElement('div');root.className='view';root.innerHTML=VIEW_HTML;$('views').appendChild(root);
@@ -2116,7 +2117,7 @@ function makeView(i){
   v.el.buildbar.innerHTML=['wall','floor','ramp'].map(b=>`<div class="bslot" data-b="${b}"><kbd>${L.build[b]}</kbd>${{wall:'Stěna',floor:'Podlaha',ramp:'Rampa'}[b]}</div>`).join('');
   return v;
 }
-function destroyViews(){for(const v of views){v.root.remove();for(const k in v.ghost)scene.remove(v.ghost[k]);}views=[];}
+function destroyViews(){for(const v of views){clearMark(v);v.root.remove();for(const k in v.ghost)scene.remove(v.ghost[k]);}views=[];}
 function layoutViews(){
   const n=views.length;
   views.forEach((v,i)=>{v.root.style.left=(i*100/n)+'%';v.root.style.width=(100/n)+'%';v.root.classList.toggle('split',n>1);
@@ -2167,7 +2168,7 @@ function newMatch(){
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
   layoutViews();
-  for(const v of views){v.nuke.state='locked';v.build=false;v.mega=0;}
+  for(const v of views){v.nuke.state='locked';v.build=false;v.mega=0;v.mark=null;v.markMesh=null;v.aimFor=null;}
   $('views').hidden=false;$('end').hidden=true;$('pause').hidden=true;
 }
 function setupBR(){
@@ -2179,12 +2180,12 @@ function setupBR(){
     if(it.type==='weapon'&&WEAPONS[it.w.kind].ammo!=='none')spawnPickup({type:'ammo',kind:WEAPONS[it.w.kind].ammo,amount:AMMO_PACK[WEAPONS[it.w.kind].ammo]},s.x+0.9,s.z+0.4,s.y);}
   if(bunker){for(const c of bunker.chests)spawnChest(c);const sp=bunker.supply;spawnPickup({type:'med',amount:1},sp[0].x,sp[0].z,bunker.F);spawnPickup({type:'shield',amount:1},sp[1].x,sp[1].z,bunker.F);spawnPickup({type:'weapon',w:newWeapon('grenade',2)},sp[2].x,sp[2].z,bunker.F);}
   spawnVehiclesBR();
-  const SQ=VAR==='squad';const sqCol=[];const sqN=[];
+  const SQ=VAR==='squad'||VAR==='duo';const SQS=VAR==='duo'?2:3;const sqCol=[];const sqN=[];
   for(let i=0;i<HUMANS;i++){const f=makeHuman(i,HUMANS===1?'Ty':'Hráč '+(i+1),HUMAN_COLS[i]);if(HUMANS===2&&TEAMUP&&WITH_BOTS)f.squad='H';
     if(SQ){const k=HUMANS===2&&TEAMUP&&WITH_BOTS?0:i;f.squad='S'+k;sqCol[k]=HUMAN_COLS[k];sqN[k]=(sqN[k]||0)+1;}}
   const nb=WITH_BOTS?(SQ?24:25)-HUMANS:0;const names=BOT_NAMES.slice().sort(()=>Math.random()-0.5);
   for(let i=0;i<nb;i++){let col=SUIT_COLS[i%SUIT_COLS.length],sq=null;
-    if(SQ){let k=0;while((sqN[k]||0)>=3)k++;sqN[k]=(sqN[k]||0)+1;sq='S'+k;if(sqCol[k]===undefined)sqCol[k]=SUIT_COLS[(k*3)%SUIT_COLS.length];col=sqCol[k];}
+    if(SQ){let k=0;while((sqN[k]||0)>=SQS)k++;sqN[k]=(sqN[k]||0)+1;sq='S'+k;if(sqCol[k]===undefined)sqCol[k]=SUIT_COLS[(k*3)%SUIT_COLS.length];col=sqCol[k];}
     const b=makeBot(names[i%names.length],col);if(sq)b.squad=sq;b.dropFrac=rnd(0.12,0.9);
     const p=Math.random()<0.65?pick(POIS):null;b.ai.land=p?{x:p.x+rnd(-p.r,p.r)*0.7,z:p.z+rnd(-p.r,p.r)*0.7}:randomLand();}
   if(SQ){for(const f of fighters){const mates=fighters.filter(o=>o!==f&&o.squad===f.squad);if(!f.view&&mates.length){const m=mates.find(o=>o.view)||mates[0];if(m.ai&&m.ai.land)f.ai.land={x:m.ai.land.x+rnd(-8,8),z:m.ai.land.z+rnd(-8,8)};f.dropFrac=m.view?rnd(0.6,0.95):m.dropFrac;}}}
@@ -2225,7 +2226,28 @@ function respawn(f,first){
   if(f.view){f.view.yaw=f.yaw;f.view.pitch=-0.15;f.view.el.death.hidden=true;f.view.spec=null;}
   if(f.ai){f.ai.bw='gather';f.ai.gatherT=rnd(6,16);f.ai.target=null;f.ai.path=null;}
 }
-function randomLand(){for(let i=0;i<40;i++){const x=rnd(-220,220),z=rnd(-220,220);if(terrainH(x,z)>2)return{x,z};}return{x:0,z:0};}
+function randomLand(){for(let i=0;i<40;i++){const x=rnd(-300,300),z=rnd(-300,300);if(terrainH(x,z)>2)return{x,z};}return{x:0,z:0};}
+// ---- landing marks: pick a spot on the map from the airship, squadmates see it and bots follow
+function markAllowed(v){const p=v.f;return MODE==='br'&&p.alive&&(p.state==='bus'||p.state==='fall'||p.state==='glide');}
+function startMark(v){const p=v.f;v.aimFor='mark';v.prevNuke=v.nuke.state;v.nuke.state='aim';
+  const s=v.mark||(bus.active?{x:bus.pos.x+bus.dir.x*60,z:bus.pos.z+bus.dir.z*60}:{x:p.pos.x,z:p.pos.z});v.nuke.x=clamp(s.x,-400,400);v.nuke.z=clamp(s.z,-400,400);v.mapOpen=true;}
+function endMark(v){v.nuke.state=v.prevNuke||'locked';v.aimFor=null;v.mapOpen=false;}
+function clearMark(v){if(v.markMesh){scene.remove(v.markMesh);v.markMesh=null;}v.mark=null;}
+function setMark(v,x,z){
+  const p=v.f;clearMark(v);v.mark={x,z,t:0};
+  const col=p.view.i===0?0xffb070:0x7ff0e6;const g=new THREE.Group();
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,170,10,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.45,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));beam.position.y=85;g.add(beam);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(4,0.25,6,32),new THREE.MeshBasicMaterial({color:col,fog:false}));ring.rotation.x=Math.PI/2;ring.position.y=0.4;g.add(ring);g.userData.ring=ring;
+  g.position.set(x,Math.max(terrainH(x,z),0),z);scene.add(g);v.markMesh=g;
+  sfxAt('pickup',p.pos,1);announceView(v,'Místo dopadu označeno','Spoluhráči ho vidí na mapě i jako světelný sloup');
+  for(const o of views)if(o!==v&&!hostile(o.f,p))announceView(o,p.name+' padá sem','Podívej se na mapu ('+KEYLAB[o.i].map+')');
+  // bot squadmates follow the mark
+  const L=bus.b.clone().sub(bus.a);const len=L.length();const k=bus.t/bus.dur;
+  for(const b of fighters){if(b.view||!b.alive||hostile(b,p))continue;
+    b.ai.land={x:x+rnd(-9,9),z:z+rnd(-9,9)};
+    if(b.state==='bus'&&bus.active){const t=((x-bus.a.x)*L.x+(z-bus.a.z)*L.z)/(len*len);b.dropFrac=clamp(t-rnd(0.02,0.08),k+0.01,0.97);}}
+}
+function updateMarks(dt){for(const v of views){if(!v.mark)continue;if(v.f.state==='ground'||!v.f.alive)v.mark.t+=dt;if(v.mark.t>25||MODE!=='br')clearMark(v);else if(v.markMesh)v.markMesh.userData.ring.rotation.z+=dt*1.5;}}
 function jumpOut(f){f.state='fall';f.pos.copy(bus.pos);f.pos.y-=8;f.vel.set(bus.dir.x*10,0,bus.dir.z*10);f.mesh.visible=true;if(f.view)sfxAt('pickup',f.pos,1);}
 let suddenDone=false;
 const bossBar=document.createElement('div');bossBar.id='bossBar';bossBar.hidden=true;bossBar.innerHTML='<b>Kamenný strážce</b><div><i></i></div>';document.getElementById('game').appendChild(bossBar);
@@ -2387,7 +2409,7 @@ function kill(t,src,wname){
   checkEnd();
 }
 function onHumanDown(f,src,fin){
-  const v=f.view;v.build=false;closeShop(v);for(const k in v.ghost)v.ghost[k].visible=false;v.mapOpen=false;if(v.nuke.state==='aim')v.nuke.state='ready';
+  const v=f.view;v.build=false;closeShop(v);for(const k in v.ghost)v.ghost[k].visible=false;v.mapOpen=false;if(v.aimFor==='mark')endMark(v);else if(v.nuke.state==='aim')v.nuke.state='ready';
   v.spec=src&&src.alive&&src!==f?src:null;
   if(MODE==='bw'&&!fin)v.deathMsg='respawn';
   else v.deathMsg=MODE==='br'?`#${f.place}`:'out';
@@ -2402,6 +2424,7 @@ function botNukes(dt){
   launchStrike(t.pos.x+rnd(-25,25),t.pos.z+rnd(-25,25),b);
 }
 const VARIANTS={
+  duo:{name:'Dvojice',sub:'Ty a parťák proti 11 dalším dvojicím. Na mapě (M) označ, kam padáte'},
   squad:{name:'Trojice',sub:'Vyskoč spolu se svým týmem, spoluhráči mají tvou barvu'},
   rocket:{name:'Raketová mánie',sub:'Všichni mají raketomet. Na ostrově jsou jen rakety a granáty'},
   sniper:{name:'Odstřelovači',sub:'Jen odstřelovačky a revolvery. Miř na hlavu'},
@@ -2701,7 +2724,7 @@ function tryNuke(v){
   const p=v.f;if(v.mega>0&&p.alive&&p.state==='ground'){v.mega--;megaStrike(p);return;}if(v.nuke.state!=='ready'||p.state!=='ground'||!p.alive)return;
   v.nuke.state='aim';v.nuke.x=p.pos.x-Math.sin(p.yaw)*80;v.nuke.z=p.pos.z-Math.cos(p.yaw)*80;v.mapOpen=true;
 }
-function nukeBounds(){return MODE==='bw'?90:290;}
+function nukeBounds(){return MODE==='bw'?90:400;}
 function launchStrike(x,z,owner,bed){
   let gy;
   if(MODE==='bw')gy=ARENA_Y;else gy=Math.max(terrainH(x,z),0);
@@ -2911,9 +2934,9 @@ function gatherInput(v,dt){
 function viewAction(v,act,arg){
   const p=v.f;if(!p)return;
   if(v.shopOpen){if(act==='interact'||act==='xbtn'||act==='map')closeShop(v);return;}
-  if(act==='map'){if(v.nuke.state!=='aim')v.mapOpen=!v.mapOpen;return;}
+  if(act==='map'){if(v.aimFor==='mark'){endMark(v);return;}if(v.nuke.state!=='aim'&&markAllowed(v)&&!v.mapOpen){startMark(v);return;}if(v.nuke.state!=='aim')v.mapOpen=!v.mapOpen;return;}
   if(!p.alive||matchOver)return;
-  if(v.nuke.state==='aim'){if(act==='nuke'){v.nuke.state='ready';v.mapOpen=false;}return;}
+  if(v.nuke.state==='aim'){if(v.aimFor==='mark'){if(act==='nuke'||act==='interact')endMark(v);return;}if(act==='nuke'){v.nuke.state='ready';v.mapOpen=false;}return;}
   switch(act){
     case 'slot':if(v.build){if(arg<3)v.buildType=['wall','floor','ramp'][arg];else if(MODE==='bw'&&arg<6){p.bmat=BMAT_ORDER[arg-3];}sfxAt('pickup',p.pos,0.3);break;}if(p.slots[arg]){p.cur=arg;p.reloadT=0;p.fireCD=Math.max(p.fireCD,0.2);v.build=false;p.useKind=null;}break;
     case 'next':for(let k=1;k<=5;k++){const i=(p.cur+arg*k+50)%5;if(p.slots[i]){p.cur=i;p.reloadT=0;p.fireCD=Math.max(p.fireCD,0.2);v.build=false;break;}}break;
@@ -2955,6 +2978,12 @@ function interact(v){const it=v.near;if(!it)return;
 const _ad=new V3();
 function humanUpdate(v,dt){
   const p=v.f,I=v.in;
+  if(v.nuke.state==='aim'&&v.aimFor==='mark'){
+    if(I.fireEdge||I.jumpEdge){setMark(v,v.nuke.x,v.nuke.z);endMark(v);}
+    else if(!markAllowed(v))endMark(v);
+    if(p.state==='ground')physics(p,dt,0,0,0,false,'ground');
+    return;
+  }
   if(v.nuke.state==='aim'){
     if(I.fireEdge){launchStrike(v.nuke.x,v.nuke.z,p);v.nuke.state=MODE==='bw'?'locked':VAR==='nuke'?'cool':'used';v.nuke.cd=35;v.mapOpen=false;}
     if(p.state==='ground')physics(p,dt,0,0,0,false,'ground');
@@ -3033,7 +3062,7 @@ function updateHUD(v,dt){
   const unlock=MODE==='br'?(VAR==='nuke'?15:VAR==='storm'?30:NUKE.unlockBR):NUKE.unlockBW;
   if(v.nuke.state==='cool'){v.nuke.cd-=dt;if(v.nuke.cd<=0){v.nuke.state='ready';announceView(v,'Další atomovka je připravená',`Stiskni ${L.nuke}`);}}
   if(MODE==='br'&&v.nuke.state==='locked'&&matchTime>=unlock&&own.state==='ground'){v.nuke.state='ready';announceView(v,'Atomový úder je připravený',`Stiskni ${L.nuke} a vyber cíl na mapě`);}
-  const nt=v.nuke.state==='locked'?(MODE==='bw'?(own.team&&own.team.bunker?(own.team.bunker.vault.open?`Trezor otevřen · jádra ${own.res.core}`:`Trezor: ${own.team.bunker.vault.paid} / ${VAULT_COST} cihel`):''):`Atomový úder za ${fmtTime(unlock-matchTime)}`):v.nuke.state==='cool'?`Další atomovka za ${fmtTime(v.nuke.cd)}`:v.nuke.state==='ready'?`Atomový úder připraven <kbd>${L.nuke}</kbd>`:v.nuke.state==='aim'?'Vybírám cíl…':'Atomový úder použit';
+  const nt=v.nuke.state==='locked'?(MODE==='bw'?(own.team&&own.team.bunker?(own.team.bunker.vault.open?`Trezor otevřen · jádra ${own.res.core}`:`Trezor: ${own.team.bunker.vault.paid} / ${VAULT_COST} cihel`):''):`Atomový úder za ${fmtTime(unlock-matchTime)}`):v.nuke.state==='cool'?`Další atomovka za ${fmtTime(v.nuke.cd)}`:v.nuke.state==='ready'?`Atomový úder připraven <kbd>${L.nuke}</kbd>`:v.nuke.state==='aim'?(v.aimFor==='mark'?'Označuješ místo dopadu':'Vybírám cíl…'):'Atomový úder použit';
   const nt2=v.mega>0?`MEGA atomovka ×${v.mega} <kbd>${L.nuke}</kbd>`:nt;
   setT(v,'nt',E.nukeTag,nt2);E.nukeTag.classList.toggle('ready',v.nuke.state==='ready'||v.mega>0);
   const hb=p.slots.map((s,i)=>{if(!s)return`<div class="slot"><span class="n">${i+1}</span></div>`;const def=WEAPONS[s.kind];
@@ -3063,8 +3092,8 @@ function updateHUD(v,dt){
     else pr=`<kbd>${L.interact}</kbd>Vzít `+pickupLabel(n.ref);}
   setT(v,'pr',E.prompt,pr);
   let bh='';
-  if(own.alive&&own.state==='bus')bh=`<kbd>${L.jump}</kbd>Vyskočit z lodi`;
-  else if(own.alive&&(own.state==='fall'||own.state==='glide'))bh='Řiď pád pohybem a mířením';
+  if(own.alive&&own.state==='bus')bh=`<kbd>${L.jump}</kbd>Vyskočit z lodi · <kbd>${L.map}</kbd>Označit místo dopadu`;
+  else if(own.alive&&(own.state==='fall'||own.state==='glide'))bh=`Řiď pád pohybem a mířením · <kbd>${L.map}</kbd>Označit místo`;
   else if(own.alive&&own.vehicle){const vv=own.vehicle;bh=`${vv.def.name} · ${Math.max(0,Math.round(vv.hp/vv.def.hp*100))} % · ${Math.round(Math.abs(vv.speed)*3.6)} km/h`;}
   else if(own.alive&&inBunker(own)&&inBunker(own).underground)bh='V krytu pod zemí · tady tě atomovka nezabije';
   else if(own.alive&&inBunker(own))bh=inBunker(own).doorOpen?'V krytu · dveře otevřené, ochrana jen částečná':'V krytu · dveře zavřené, chrání před tlakovou vlnou i spadem';
@@ -3085,7 +3114,7 @@ function updateHUD(v,dt){
   v.flash=Math.max(0,v.flash-dt*0.8);E.flash.style.opacity=Math.min(1,v.flash*1.2);
   drawMap(v,E.mini,false);
   E.big.hidden=!v.mapOpen;
-  if(v.mapOpen){drawMap(v,E.bigc,true);setT(v,'mh',E.mapHint,v.nuke.state==='aim'?`Vyber cíl atomového úderu (${v.i===0?'myš nebo WASD':'šipky, IJKL nebo páčka'}). Potvrď střelbou, zruš klávesou ${L.nuke}.`:'');}
+  if(v.mapOpen){drawMap(v,E.bigc,true);setT(v,'mh',E.mapHint,v.aimFor==='mark'?`Vyber, kam padáš (${v.i===0?'myš nebo WASD':'šipky, IJKL nebo páčka'}). Potvrď střelbou nebo ${L.jump}, zruš klávesou ${L.map}. Spoluhráči značku uvidí.`:v.nuke.state==='aim'?`Vyber cíl atomového úderu (${v.i===0?'myš nebo WASD':'šipky, IJKL nebo páčka'}). Potvrď střelbou, zruš klávesou ${L.nuke}.`:'');}
   drawShop(v);
   updateDmgNumbers(v,dt);
 }
@@ -3093,19 +3122,19 @@ function updateHUD(v,dt){
 const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=300;
 {
   const g=mapBase.getContext('2d');const img=g.createImageData(300,300);
-  for(let y=0;y<300;y++)for(let x=0;x<300;x++){const wx=x*2-300,wz=y*2-300;const h=terrainH(wx,wz);let r,gg,b;
+  for(let y=0;y<300;y++)for(let x=0;x<300;x++){const wx=x*(HALF/150)-HALF,wz=y*(HALF/150)-HALF;const h=terrainH(wx,wz);let r,gg,b;
     if(h<0.05){const d=clamp(-h/5,0,1);r=40-d*20;gg=130-d*40;b=200-d*30;}
     else if(h<1.1){r=230;gg=212;b=150;}
     else if(h>44){r=240;gg=240;b=245;}
     else{const k=clamp(h/40,0,1);r=90+k*60;gg=165-k*30;b=70+k*40;if(nearPOI(wx,wz,-2)){r=180;gg=158;b=112;}}
     const i=(y*300+x)*4;img.data[i]=r;img.data[i+1]=gg;img.data[i+2]=b;img.data[i+3]=255;}
   g.putImageData(img,0,0);
-  g.fillStyle='rgba(60,40,30,.75)';for(const s of statics){if(s.max.y-s.min.y>3)g.fillRect((s.min.x+300)/2,(s.min.z+300)/2,Math.max(1,(s.max.x-s.min.x)/2),Math.max(1,(s.max.z-s.min.z)/2));}
+  g.fillStyle='rgba(60,40,30,.75)';const q=150/HALF;for(const s of statics){if(s.max.y-s.min.y>3)g.fillRect((s.min.x+HALF)*q,(s.min.z+HALF)*q,Math.max(1,(s.max.x-s.min.x)*q),Math.max(1,(s.max.z-s.min.z)*q));}
 }
 function drawArrow(g,x,z,yaw,s,col){g.save();g.translate(x,z);g.rotate(-yaw);g.beginPath();g.moveTo(0,-s);g.lineTo(s*0.7,s*0.7);g.lineTo(0,s*0.35);g.lineTo(-s*0.7,s*0.7);g.closePath();g.fillStyle=col;g.strokeStyle='#120f1f';g.lineWidth=2;g.fill();g.stroke();g.restore();}
 function drawMap(v,c,big){
   const g=c.getContext('2d');const W=c.width;
-  const span=MODE==='bw'?180:600;const k=W/span;const X=x=>(x+span/2)*k,Z=z=>(z+span/2)*k;
+  const span=MODE==='bw'?180:HALF*2;const k=W/span;const X=x=>(x+span/2)*k,Z=z=>(z+span/2)*k;
   if(MODE==='br'){g.drawImage(mapBase,0,0,W,W);
     g.save();g.beginPath();g.rect(0,0,W,W);g.moveTo(X(storm.cx)+Math.max(0,storm.r*k),Z(storm.cz));g.arc(X(storm.cx),Z(storm.cz),Math.max(0,storm.r*k),0,Math.PI*2,true);g.fillStyle='rgba(120,50,230,.45)';g.fill('evenodd');g.restore();
     if(storm.state!=='final'){g.beginPath();g.arc(X(storm.tx),Z(storm.tz),storm.tr*k,0,Math.PI*2);g.strokeStyle='#fff';g.lineWidth=big?3:2;g.stroke();}
@@ -3130,7 +3159,10 @@ function drawMap(v,c,big){
   for(const f of fighters){if(f===me||!f.alive||f.state==='bus')continue;
     if(f.view||(!hostile(me,f))){g.fillStyle=f.view?(f.view.i===0?'#ffb070':'#7ff0e6'):'#ffffff';g.beginPath();g.arc(X(f.pos.x),Z(f.pos.z),big?6:4,0,6.283);g.fill();}}
   if(me&&me.state!=='bus'&&me.alive)drawArrow(g,X(me.pos.x),Z(me.pos.z),me.yaw,big?11:9,'#ffd23f');
-  if(big&&v.nuke.state==='aim'){
+  const pin=(x,z,col,s)=>{g.fillStyle=col;g.strokeStyle='#120f1f';g.lineWidth=2;g.beginPath();g.moveTo(x,z);g.bezierCurveTo(x-s,z-s*1.2,x-s,z-s*2.4,x,z-s*2.4);g.bezierCurveTo(x+s,z-s*2.4,x+s,z-s*1.2,x,z);g.fill();g.stroke();g.fillStyle='#120f1f';g.beginPath();g.arc(x,z-s*1.65,s*0.35,0,6.283);g.fill();};
+  if(MODE==='br')for(const o of views)if(o.mark&&(o===v||!hostile(me,o.f)))pin(X(o.mark.x),Z(o.mark.z),o.i===0?'#ffb070':'#7ff0e6',big?10:6);
+  if(big&&v.aimFor==='mark'){pin(X(v.nuke.x),Z(v.nuke.z),'#ffd23f',13);}
+  else if(big&&v.nuke.state==='aim'){
     const x=X(v.nuke.x),z=Z(v.nuke.z);
     for(const [r,col] of [[NUKE.light,'rgba(255,200,120,.5)'],[NUKE.therm,'rgba(255,140,60,.6)'],[NUKE.mod,'rgba(255,80,40,.8)'],[NUKE.heavy,'rgba(255,30,30,1)']]){g.beginPath();g.arc(x,z,r*k,0,6.283);g.strokeStyle=col;g.lineWidth=2;g.stroke();}
     g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x-14,z);g.lineTo(x+14,z);g.moveTo(x,z-14);g.lineTo(x,z+14);g.stroke();
@@ -3185,7 +3217,7 @@ function update(dt,now){
       if(bus.active){bus.t+=dt;const k=bus.t/bus.dur;bus.pos.lerpVectors(bus.a,bus.b,Math.min(1,k));bus.mesh.position.copy(bus.pos);bus.mesh.userData.prop.rotation.z+=dt*30;
         for(const f of fighters){if(f.state!=='bus')continue;if(f.view){if(k>=0.97)jumpOut(f);}else if(k>=f.dropFrac)jumpOut(f);}
         if(k>=1.08){bus.active=false;bus.mesh.visible=false;}}
-      updateStorm(dt);if(VAR==='nuke')botNukes(dt);
+      updateStorm(dt);updateMarks(dt);if(VAR==='nuke')botNukes(dt);
     }else updateGens(dt);
     for(const v of views)if(v.f.alive)humanUpdate(v,dt);
     for(const f of fighters){
@@ -3256,7 +3288,8 @@ function refreshLobby(){
   let note;
   if(MODE==='br')note=HUMANS===1?'25 hráčů: ty a 24 botů.':!WITH_BOTS?'Souboj jen vás dvou na celém ostrově. Bouře vás dožene k sobě.':TEAMUP?'Vy dva v týmu proti 23 botům. Navzájem se nezraníte.':'Vy dva a 23 botů, každý sám za sebe.';
   else note=HUMANS===1?'4 týmy po třech: ty a dva boti proti třem týmům botů.':!WITH_BOTS?'Dva ostrovy: Hráč 1 proti Hráči 2.':TEAMUP?'Vy dva a bot v jednom týmu proti třem týmům botů.':'Každý z vás má svůj tým se dvěma boty, k tomu dva týmy botů.';
-  if(VAR==='squad'&&MODE==='br')note=HUMANS===1?'8 týmů po třech: ty a dva boti proti 21 botům.':!WITH_BOTS?'Bez botů: jen vy dva proti sobě.':TEAMUP?'Vy dva a bot v jednom týmu proti 7 týmům botů.':'Každý z vás má svůj tým se dvěma boty.';
+  if(VAR==='duo'&&MODE==='br')note=HUMANS===1?'12 dvojic: ty a bot proti 22 botům.':!WITH_BOTS?'Bez botů: jen vy dva proti sobě.':TEAMUP?'Vy dva jako dvojice proti 11 dvojicím botů.':'Každý z vás má parťáka bota.';
+  else if(VAR==='squad'&&MODE==='br')note=HUMANS===1?'8 týmů po třech: ty a dva boti proti 21 botům.':!WITH_BOTS?'Bez botů: jen vy dva proti sobě.':TEAMUP?'Vy dva a bot v jednom týmu proti 7 týmům botů.':'Každý z vás má svůj tým se dvěma boty.';
   const VN=VARIANTS[VAR];if(VN)note=VN.sub+'. '+note;
   $('lobbyNote').textContent=note+(MODE==='br'?(VAR==='nuke'?' Atomovka je hotová po 15 sekundách.':' Atomový úder se odemkne po '+(VAR==='storm'?30:NUKE.unlockBR)+' sekundách, každý hráč ho má jednou za zápas.'):VAR==='rush'?' Trezor stojí 250 cihel, na začátku máš 6 diamantů, 8 peněz a 60 cihel.':' Dřevo máš od začátku, cihly a železo z generátorů za diamanty (rohové ostrovy). V hradu uprostřed padají peníze na zbraně a jádra. Trezor v krytu otevřeš 500 cihlami, jádro do barevného displeje = atomovka na ten tým, velké tlačítko = 3 jádra na všechny.');
 }
