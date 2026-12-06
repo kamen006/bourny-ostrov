@@ -248,6 +248,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>9</kbd>lékárnička <kbd>0</kbd>štít</div>
           <div><kbd>Backspace</kbd>atomový úder <kbd>Ů</kbd>mapa</div>
           <div><kbd>O</kbd>vozidlo a dveře krytu, <kbd>I J K L</kbd>řízení</div>
+          <div><b>Dva ovladače:</b> zvol 2 hráče, 1. ovladač ovládá Hráče 1, 2. ovladač Hráče 2.</div>
           <div><b>Gamepad:</b> páčky pohyb a míření, RT střelba, LT zaměřit, A skok, X sebrat, Y zbraň, B stavění, LB/RB léčení, šipka nahoru atomovka</div>
         </div>
       </div>
@@ -257,6 +258,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
         <button class="btn ghost" id="bunkerInfoBtn">Jak vypadá a staví se skutečný kryt</button>
       </div>
       <p class="note" id="lobbyNote"></p>
+      <p class="note" id="padInfo"></p>
       <p class="note" id="gpuWarn" hidden style="color:#ffb070">Prohlížeč teď kreslí hru bez grafické karty, proto se může sekat. Grafiku jsem přepnul na Nízkou. Pomůže zapnout v prohlížeči <b>hardwarovou akceleraci</b> (Chrome: Nastavení → Systém → Používat grafickou akceleraci) a prohlížeč restartovat.</p>
     </div>
   </div>
@@ -2974,7 +2976,17 @@ function togglePause(force){
   if(!paused){last=performance.now();lockPointer();}
 }
 function padsList(){try{return[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected);}catch(_){return[];}}
-function padFor(v){const l=padsList();if(views.length===1)return l[0]||null;return v.i===1?(l[0]||null):(l[1]||null);}
+// one controller: player 2 uses it (player 1 has keyboard+mouse); two controllers: 1st = player 1, 2nd = player 2
+function padFor(v){const l=padsList();if(views.length===1)return l[0]||null;if(l.length>=2)return l[v.i];return v.i===1?(l[0]||null):null;}
+let lobbyPadPrev=[];
+function lobbyPads(){
+  const l=padsList();const el=$('padInfo');
+  const txt=l.length?`Připojené ovladače: ${l.length}. `+(l.length>=2?'1. ovladač = Hráč 1, 2. ovladač = Hráč 2.':'Ovladač má Hráč 2 (při hře o samotě Hráč 1).')+' Start nebo A = HRÁT.':'Ovladač připoj a zmáčkni na něm libovolné tlačítko, prohlížeč ho pak uvidí.';
+  if(el.textContent!==txt)el.textContent=txt;
+  const now=l.map(g=>!!(g.buttons[9]&&g.buttons[9].pressed)||!!(g.buttons[0]&&g.buttons[0].pressed));
+  if(!$('menu').hidden&&now.some((p,i)=>p&&!lobbyPadPrev[i]))startGame();
+  lobbyPadPrev=now;
+}
 function gatherInput(v,dt){
   const I=v.in;const pj=I.jump,pf=I.fire;
   let mx=0,mz=0,jump=false,fireB=false,ads=false,sprint=false,lx=0,ly=0;
@@ -3393,7 +3405,7 @@ function render(){
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  autoPerf((now-perfLast)/1000);perfLast=now;
+  autoPerf((now-perfLast)/1000);perfLast=now;if(!started)lobbyPads();
   const _t0=performance.now();update(dt,now);const _t1=performance.now();render();const _t2=performance.now();updateFps(dt);PERF.upd=PERF.upd*0.95+(_t1-_t0)*0.05;PERF.ren=PERF.ren*0.95+(_t2-_t1)*0.05;PERF.max=Math.max(PERF.max*0.995,_t1-_t0);
 }
 let perfLast=performance.now();
