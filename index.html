@@ -189,6 +189,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .ztable th{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .ztable td:nth-child(2),.ztable td:nth-child(3){font-variant-numeric:tabular-nums;white-space:nowrap}
 .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px}
+#fpsBox{position:fixed;left:8px;top:6px;z-index:6;font:700 12px var(--body);color:#9fffb0;background:rgba(0,0,0,.45);padding:2px 7px;border-radius:5px;pointer-events:none}
+#fpsBox.mid{color:#ffd23f}#fpsBox.bad{color:#ff6b6b}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.btn,.slot{transition:none}}
 </style>
@@ -255,6 +257,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
         <button class="btn ghost" id="bunkerInfoBtn">Jak vypadá a staví se skutečný kryt</button>
       </div>
       <p class="note" id="lobbyNote"></p>
+      <p class="note" id="gpuWarn" hidden style="color:#ffb070">Prohlížeč teď kreslí hru bez grafické karty, proto se může sekat. Grafiku jsem přepnul na Nízkou. Pomůže zapnout v prohlížeči <b>hardwarovou akceleraci</b> (Chrome: Nastavení → Systém → Používat grafickou akceleraci) a prohlížeč restartovat.</p>
     </div>
   </div>
 
@@ -3296,15 +3299,16 @@ function cullFar(cp,scoped){
   return _hid;
 }
 // automatic quality: when the game can't keep up, lower the resolution and then shadows
+const PERF={upd:0,ren:0,max:0};
 let perfT=0,perfN=0,perfLv=0,perfCD=4;
 function autoPerf(dt){
   if(!started||paused){perfT=0;perfN=0;return;}
-  perfT+=dt;perfN++;perfCD-=dt;if(perfT<2)return;
+  perfT+=dt;perfN++;perfCD-=dt;if(perfT<1.5)return;
   const fps=perfN/perfT;perfT=0;perfN=0;
-  if(perfCD>0||fps>=42||perfLv>=4)return;
-  perfLv++;perfCD=3;
+  if(perfCD>0||fps>=45||perfLv>=5)return;
+  perfLv++;perfCD=2;
   const base=Math.min(window.devicePixelRatio||1,quality?1.5:1);
-  const pr=[base,Math.min(base,1),0.85,0.75,0.6][perfLv];
+  const pr=[base,Math.min(base,1),0.85,0.75,0.6,0.5][perfLv];
   renderer.setPixelRatio(pr);resize();
   if(perfLv>=2&&sun.castShadow){sun.castShadow=false;}
   if(perfLv>=3)for(const im of vegIMs)im.count=Math.floor(im.userData.full*0.35);
@@ -3335,7 +3339,7 @@ function render(){
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  update(dt,now);render();autoPerf((now-perfLast)/1000);perfLast=now;
+  const _t0=performance.now();update(dt,now);const _t1=performance.now();render();const _t2=performance.now();updateFps(dt);PERF.upd=PERF.upd*0.95+(_t1-_t0)*0.05;PERF.ren=PERF.ren*0.95+(_t2-_t1)*0.05;PERF.max=Math.max(PERF.max*0.995,_t1-_t0);autoPerf((now-perfLast)/1000);perfLast=now;
 }
 let perfLast=performance.now();
 
@@ -3349,6 +3353,7 @@ function refreshLobby(){
   if(VAR==='duo'&&MODE==='br')note=HUMANS===1?'12 dvojic: ty a bot proti 22 botům.':!WITH_BOTS?'Bez botů: jen vy dva proti sobě.':TEAMUP?'Vy dva jako dvojice proti 11 dvojicím botů.':'Každý z vás má parťáka bota.';
   else if(VAR==='squad'&&MODE==='br')note=HUMANS===1?'8 týmů po třech: ty a dva boti proti 21 botům.':!WITH_BOTS?'Bez botů: jen vy dva proti sobě.':TEAMUP?'Vy dva a bot v jednom týmu proti 7 týmům botů.':'Každý z vás má svůj tým se dvěma boty.';
   const VN=VARIANTS[VAR];if(VN)note=VN.sub+'. '+note;
+  $('gpuWarn').hidden=!SOFT_GL;
   $('lobbyNote').textContent=note+(MODE==='br'?(VAR==='nuke'?' Atomovka je hotová po 15 sekundách.':' Atomový úder se odemkne po '+(VAR==='storm'?30:NUKE.unlockBR)+' sekundách, každý hráč ho má jednou za zápas.'):VAR==='rush'?' Trezor stojí 250 cihel, na začátku máš 6 diamantů, 8 peněz a 60 cihel.':' Dřevo máš od začátku, cihly a železo z generátorů za diamanty (rohové ostrovy). V hradu uprostřed padají peníze na zbraně a jádra. Trezor v krytu otevřeš 500 cihlami, jádro do barevného displeje = atomovka na ten tým, velké tlačítko = 3 jádra na všechny.');
 }
 for(const b of document.querySelectorAll('#modeSel .mode'))b.addEventListener('click',()=>{MODE=b.dataset.m;VAR=b.dataset.var||'classic';for(const x of document.querySelectorAll('#modeSel .mode'))x.classList.toggle('on',x===b);refreshLobby();});
@@ -3359,10 +3364,16 @@ segBind('optMap',v=>{BW_MAP=v;});
 segBind('diff',v=>{difficulty=+v;});
 segBind('qual',v=>{quality=+v;applyQuality(quality);});
 function applyQuality(q){
-  renderer.setPixelRatio(q?Math.min(window.devicePixelRatio||1,1.5):1);resize();perfLv=0;sun.castShadow=true;
+  // high: sharp + shadows + full grass; low: lower resolution, no shadows, little grass
+  renderer.setPixelRatio(q?Math.min(window.devicePixelRatio||1,1.5):0.75);resize();perfLv=q?0:3;sun.castShadow=!!q;
   const sz=q?2048:1024;if(sun.shadow.mapSize.x!==sz){sun.shadow.mapSize.set(sz,sz);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
-  for(const im of vegIMs)im.count=q?im.userData.full:Math.floor(im.userData.full*0.35);
+  for(const im of vegIMs)im.count=q?im.userData.full:Math.floor(im.userData.full*0.2);
 }
+// software rendering (graphics card not used by the browser) is the usual reason for a choppy game
+const GPU_NAME=(()=>{try{const gl=renderer.getContext();const e=gl.getExtension('WEBGL_debug_renderer_info');return e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';}catch(e){return'';}})();
+const SOFT_GL=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(GPU_NAME);
+const fpsEl=document.createElement('div');fpsEl.id='fpsBox';fpsEl.hidden=true;$('app').appendChild(fpsEl);let fpsT=0,fpsN=0;
+function updateFps(dt){fpsN++;fpsT+=dt;if(fpsT<0.5)return;const f=Math.round(fpsN/fpsT);fpsT=0;fpsN=0;fpsEl.hidden=!started;fpsEl.textContent=f+' FPS';fpsEl.className=f<25?'bad':f<45?'mid':'';}
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
   if(!WITH_BOTS&&HUMANS===1)WITH_BOTS=true;
@@ -3385,10 +3396,11 @@ $('nukeInfoBtn').addEventListener('click',()=>{$('nukeInfo').hidden=false;$('nuk
 $('nukeInfoClose').addEventListener('click',()=>{$('nukeInfo').hidden=true;});
 $('bunkerInfoBtn').addEventListener('click',()=>{$('bunkerInfo').hidden=false;$('bunkerInfo').scrollTop=0;});
 $('bunkerInfoClose').addEventListener('click',()=>{$('bunkerInfo').hidden=true;});
+if(SOFT_GL){quality=0;for(const x of $('qual').querySelectorAll('button'))x.classList.toggle('on',x.dataset.v==='0');applyQuality(0);}
 refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
-window.__game={renderer,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
+window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
   set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},explode,newWeapon,WEAPONS};
 })();
 </script>
