@@ -211,6 +211,30 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 #endXp .row2{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
 #endXp .row2 b{color:var(--fg)}
 #endXp .up{font-family:var(--display);color:var(--accent);font-size:18px}
+.btn.danger,.btn.ghost.danger{color:#ff8a9a;box-shadow:inset 0 0 0 2px rgba(255,77,109,.5)}
+.btn.danger:not(.ghost){background:var(--danger);color:#fff;box-shadow:0 5px 0 #8a1a30}
+.linkBtn{background:none;border:0;color:var(--accent);font:700 13px var(--body);cursor:pointer;text-decoration:underline;padding:0}
+.accList{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.accRow{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.25);border-radius:6px;padding:5px 10px}
+.accRow b{color:var(--fg)}
+.evBanner{background:linear-gradient(110deg,rgba(138,77,255,.35),rgba(255,154,46,.22));border:1px solid rgba(255,176,46,.5);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.evHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.evHead b{font-family:var(--display);font-weight:400;font-size:20px}
+.evTag{background:#ff9a2e;color:#120f1f;font-weight:700;font-size:11px;padding:3px 8px;border-radius:6px}
+.evLeft{margin-left:auto;font-size:13px;color:var(--dim)}
+.evDesc{font-size:13px;color:var(--dim)}.evDesc b{color:var(--fg)}
+.evChal{display:flex;gap:6px;flex-wrap:wrap}
+.evChal span{background:rgba(0,0,0,.3);border-radius:8px;padding:5px 10px;font-size:13px}
+.evChal span.done{outline:1px solid var(--hp)}
+.evChal em{font-style:normal;color:var(--accent);font-weight:700}
+.evYear{font-family:var(--display);font-weight:400;margin:14px 0 6px;color:var(--accent)}
+.evGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.evCell{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--dim)}
+.evCell b{color:var(--fg);font-size:14px}
+.evCell.now{border:2px solid #ff9a2e;background:rgba(255,154,46,.14)}
+.evCell.past{opacity:.45}
+.evM{text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:11px}
+.evNow{color:#ff9a2e;font-weight:700}
 .note{font-size:13px;color:var(--dim);margin:0}
 #pause,#end,#nukeInfo,#bunkerInfo{background:rgba(12,9,24,.8);backdrop-filter:blur(3px)}
 #end .big{font-family:var(--display);font-size:clamp(40px,8vw,100px);line-height:.95;margin:0;text-wrap:balance}
@@ -247,7 +271,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="menu" class="overlay">
     <div class="card">
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
-      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span></div><span class="st" id="acctStats"></span></div>
+      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span></div><span class="st" id="acctStats"></span></div>
+      <div class="evBanner" id="eventBanner" hidden></div>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
         <button class="mode" data-m="br" data-var="duo"><b>Dvojice</b><span>Battle royale ve dvojicích. Ty a parťák proti 11 dalším dvojicím. Ve vzducholodi označ na mapě, kam padáte. Sraženého parťáka oživíš klávesou E.</span></button>
@@ -312,13 +337,15 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 
   <div id="acct" class="overlay" hidden style="background:rgba(10,6,24,.82)">
     <div class="card">
-      <h2 class="logo" style="font-size:30px;margin:0">ÚČET HRÁČE</h2>
-      <div class="tabs"><button data-t="login" class="on">Přihlášení</button><button data-t="reg">Registrace</button></div>
+      <h2 class="logo" style="font-size:30px;margin:0" id="acctTitle">ÚČET HRÁČE</h2>
+      <p class="err" id="acctDelNote" hidden style="color:#ffb070">Smaže účet z tohoto prohlížeče i s úrovněmi, skiny a statistikami. Nejde to vrátit zpátky. Pro potvrzení zadej heslo.</p>
+      <div class="tabs" id="acctTabs"><button data-t="login" class="on">Přihlášení</button><button data-t="reg">Registrace</button></div>
       <form id="acctForm" autocomplete="on" style="display:flex;flex-direction:column;gap:12px">
         <label class="fld">Přezdívka<input id="acctName" name="username" autocomplete="username" maxlength="16" required></label>
         <label class="fld">Heslo<input id="acctPass" name="password" type="password" autocomplete="current-password" required></label>
         <label class="fld" id="acctPass2Row" hidden>Heslo znovu<input id="acctPass2" type="password" autocomplete="new-password"></label>
         <p class="err" id="acctErr"></p>
+        <div class="accList" id="acctList"></div>
         <div class="row"><button class="btn" id="acctSubmit" type="submit">PŘIHLÁSIT</button><button class="btn ghost" id="acctClose" type="button">Zpět</button></div>
       </form>
       <p class="note">Účet se ukládá v tomhle prohlížeči na tomhle zařízení. Ukládá se přezdívka, výsledky zápasů a heslo jen v zašifrované podobě (hash). Na jiném počítači nebo v jiném prohlížeči je potřeba nový účet.</p>
@@ -337,6 +364,13 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <p class="note">Zkušenosti (XP) dostáváš za každý zápas: za vyřazení, přežití, umístění a výhru. Každá denní výzva dá 250 XP a každý den jsou nové. S novou úrovní se odemykají skiny.</p>
         </div>
       </div>
+    </div>
+  </div>
+  <div id="evCal" class="overlay" hidden style="background:rgba(8,5,20,.95);z-index:22">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center"><h2 class="logo" style="font-size:30px;margin:0">KALENDÁŘ EVENTŮ</h2><button class="btn ghost" id="evCalClose">Zpět</button></div>
+      <p class="note">Každý měsíc běží jiný event: má vlastní bonus, mapu, 3 výzvy a skin, který jde získat jen v tom měsíci. Kalendář je připravený na 5 let dopředu.</p>
+      <div id="evCalBody"></div>
     </div>
   </div>
   <div id="nukeInfo" class="overlay" hidden>
@@ -862,7 +896,8 @@ const WEAPONS={
 const RARITY=[{n:'běžná',c:'#b9c0c7',m:1},{n:'neobvyklá',c:'#5fd35a',m:1.07},{n:'vzácná',c:'#3fa2ff',m:1.14},{n:'epická',c:'#b85cff',m:1.22},{n:'legendární',c:'#ffb02e',m:1.32}];
 const AMMO_NAME={light:'lehké',heavy:'těžké',shells:'broky',sniper:'odstřel.',rockets:'rakety'};
 const AMMO_PACK={light:36,heavy:30,shells:10,sniper:5,rockets:3};
-function rollRarity(bonus){const r=Math.random()+(bonus||0)+(VAR==='storm'?0.3:0);return r<0.38?0:r<0.66?1:r<0.86?2:r<0.97?3:4;}
+let EV_GRAV=1,EV_SPEED=1,EV_LOOT=0;// monthly event modifiers (set by EVENTS in tail.js)
+function rollRarity(bonus){const r=Math.random()+(bonus||0)+EV_LOOT+(VAR==='storm'?0.3:0);return r<0.38?0:r<0.66?1:r<0.86?2:r<0.97?3:4;}
 function rollKind(){if(VAR==='rocket')return Math.random()<0.75?'rocket':'grenade';if(VAR==='sniper')return Math.random()<0.7?'sniper':'revolver';const r=Math.random()*100;return r<19?'ar':r<33?'shotgun':r<45?'smg':r<59?'pistol':r<65?'sniper':r<72?'revolver':r<80?'burst':r<85?'lmg':r<90?'rocket':'grenade';}
 function newWeapon(kind,rar){return{kind,rarity:rar,mag:WEAPONS[kind].mag+(kind==='grenade'?rar>2?1:0:0)};}
 
@@ -1073,7 +1108,7 @@ function physics(f,dt,wx,wz,speed,jump,mode){
     const acc=f.onGround?14:3.5;
     f.vel.x+=(wx*speed-f.vel.x)*Math.min(1,acc*dt);f.vel.z+=(wz*speed-f.vel.z)*Math.min(1,acc*dt);
     if(jump&&f.onGround){f.vel.y=9.6;f.onGround=false;}
-    f.vel.y-=26*dt;if(f.vel.y<-55)f.vel.y=-55;
+    f.vel.y-=26*EV_GRAV*dt;if(f.vel.y<-55)f.vel.y=-55;
   }
   _pp.set(f.pos.x+f.vel.x*dt,0,f.pos.z+f.vel.z*dt);
   collideH(_pp,f.pos.y,0.42);
@@ -2191,7 +2226,7 @@ function updateBRFx(dt,cp){
     const wx=o.x+arr[i]-cp.x,wz=o.z+arr[i+2]-cp.z;if(wx<-70)arr[i]+=140;else if(wx>70)arr[i]-=140;if(wz<-70)arr[i+2]+=140;else if(wz>70)arr[i+2]-=140;}
   a.needsUpdate=true;
 }
-function pickBRMap(){return BR_MAP==='random'?pick(BR_MAPS).id:BR_MAP;}
+function pickBRMap(){if(BR_MAP==='random'){const e=typeof currentEvent==='function'?currentEvent():null;return e?e.map:pick(BR_MAPS).id;}return BR_MAP;}
 // decorations: visual only, so they never block paths
 const decoMat={trunk:new THREE.MeshLambertMaterial({color:0x6b4a2c}),leaf:new THREE.MeshLambertMaterial({color:0x3f9a3a}),pine:new THREE.MeshLambertMaterial({color:0x2f6a4a}),snowCap:new THREE.MeshLambertMaterial({color:0xffffff}),
   cactus:new THREE.MeshLambertMaterial({color:0x4f9a4a}),lavaRock:new THREE.MeshLambertMaterial({color:0x2a2422}),lavaGlow:new THREE.MeshBasicMaterial({color:0xff6a1a}),post:new THREE.MeshLambertMaterial({color:0x2a2a30}),
@@ -2385,7 +2420,7 @@ function clearWorld(){
 }
 let matchSeq=0;
 function newMatch(){
-  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=0;
+  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=0;applyEventMods();
   matchOver=false;humansDone=false;matchTime=0;suddenDone=false;botNukeT=30;
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
@@ -2394,7 +2429,7 @@ function newMatch(){
   $('views').hidden=false;$('end').hidden=true;$('pause').hidden=true;
 }
 // P1 wears the chosen skin; bots get random skins so the island looks lively
-function dressAll(teamColOf){const pool=SKINS.slice(1);
+function dressAll(teamColOf){const pool=SKINS.slice(1);const ce=currentEvent();if(ce)for(let k=0;k<5;k++)pool.push(ce.skin);
   for(const f of fighters){const tc=teamColOf(f);
     if(f.view&&f.view.i===0)dressFighter(f,PROG.skin(),tc);
     else if(!f.view&&Math.random()<0.75)dressFighter(f,pick(pool),tc);}}
@@ -2732,7 +2767,7 @@ function showEnd(w){
     return `<div class="pl">${views.length>1?`<h4>${esc(f.name)}</h4>`:''}${pl}<div><b>${f.kills}</b>vyřazení</div><div><b>${t}</b>čas</div></div>`;}).join('');
   $('specBtn').hidden=!!w||!fighters.some(f=>f.alive);
   ACC.record(views[0].f,hw.includes(views[0].f));
-  if(xpSeq!==matchSeq){xpSeq=matchSeq;lastXP=PROG.award(views[0].f,hw.includes(views[0].f));}showXP(lastXP);
+  if(xpSeq!==matchSeq){xpSeq=matchSeq;lastXP=PROG.award(views[0].f,hw.includes(views[0].f));}showXP(lastXP);renderEventBanner();
 }
 let xpSeq=-1,lastXP=null;
 
@@ -3305,7 +3340,7 @@ function humanUpdate(v,dt){
   if(p.state==='fall'||p.state==='glide'){physics(p,dt,ix,iz,p.state==='fall'?20:13,false,p.state);return;}
   if(p.down){v.build=false;for(const k in v.ghost)v.ghost[k].visible=false;physics(p,dt,ix,iz,1.8,false,'ground');return;}
   const ads=I.ads&&!v.build&&p.weapon.kind!=='pickaxe';
-  let speed=I.sprint?10:7;if(ads)speed=4.2;if(p.useKind)speed=2.5;if(MODE==='bw'&&p.team&&p.team.speed)speed*=1.15;
+  let speed=(I.sprint?10:7)*EV_SPEED;if(ads)speed=4.2;if(p.useKind)speed=2.5;if(MODE==='bw'&&p.team&&p.team.speed)speed*=1.15;
   physics(p,dt,ix,iz,speed,I.jump,'ground');
   if(p.reloadT>0){p.reloadT-=dt;if(p.reloadT<=0){p.reloadT=0;finishReload(p);}}
   updateUse(p,dt);
@@ -3677,7 +3712,7 @@ const ACC=(()=>{
   }
   const acc=()=>cur?accounts[cur.toLowerCase()]:null;
   function ui(){const a=acc();
-    $('acctLoginBtn').hidden=!!a;$('acctRegBtn').hidden=!!a;$('acctOutBtn').hidden=!a;
+    $('acctLoginBtn').hidden=!!a;$('acctRegBtn').hidden=!!a;$('acctOutBtn').hidden=!a;$('acctDelBtn').hidden=!a;
     if(a){$('acctWho').innerHTML='Přihlášen: <b>'+esc(a.name)+'</b>';const s=a.stats;
       $('acctStats').textContent=`Zápasy ${s.games} · výhry ${s.wins} · vyřazení ${s.kills} · nejlepší umístění ${s.best?'#'+s.best:'–'}`;}
     else{$('acctWho').textContent='Hraješ jako host';$('acctStats').textContent='Přihlas se a hra ti bude počítat výhry a vyřazení.';}
@@ -3685,8 +3720,14 @@ const ACC=(()=>{
   }
   let tab='login';
   function setTab(t){tab=t;for(const b of document.querySelectorAll('#acct .tabs button'))b.classList.toggle('on',b.dataset.t===t);
-    $('acctPass2Row').hidden=t!=='reg';$('acctSubmit').textContent=t==='reg'?'ZAREGISTROVAT':'PŘIHLÁSIT';
+    $('acctTabs').hidden=t==='del';$('acctDelNote').hidden=t!=='del';$('acctTitle').textContent=t==='del'?'SMAZAT ÚČET':'ÚČET HRÁČE';
+    $('acctSubmit').classList.toggle('danger',t==='del');
+    $('acctPass2Row').hidden=t!=='reg';$('acctSubmit').textContent=t==='reg'?'ZAREGISTROVAT':t==='del'?'SMAZAT NAVŽDY':'PŘIHLÁSIT';
+    $('acctList').hidden=t!=='login';if(t==='login')listAccounts();
     $('acctPass').autocomplete=t==='reg'?'new-password':'current-password';$('acctErr').textContent='';}
+  function listAccounts(){const ks=Object.keys(accounts);$('acctList').innerHTML=ks.length?'<span>Účty na tomto zařízení:</span>'+ks.map(k=>`<span class="accRow"><b>${esc(accounts[k].name)}</b><button type="button" class="linkBtn" data-k="${esc(k)}">Smazat</button></span>`).join(''):'';
+    for(const b of $('acctList').querySelectorAll('button'))b.addEventListener('click',()=>{const n=accounts[b.dataset.k].name;setTab('del');$('acctName').value=n;$('acctPass').value='';$('acctPass').focus();});}
+  function announceLobby(t){const el=$('lobbyNote');if(el){el.textContent=t;el.style.color='var(--accent)';}}
   function open(t){setTab(t);$('acct').hidden=false;$('acctName').value='';$('acctPass').value='';$('acctPass2').value='';setTimeout(()=>$('acctName').focus(),30);}
   async function submit(e){e.preventDefault();const err=m=>{$('acctErr').textContent=m;};
     const name=$('acctName').value.trim(),pw=$('acctPass').value,key=name.toLowerCase();
@@ -3698,6 +3739,11 @@ const ACC=(()=>{
       const salt=hex(crypto.getRandomValues(new Uint8Array(12)));
       accounts[key]={name,salt,hash:await hash(pw,salt),created:Date.now(),stats:{games:0,wins:0,kills:0,best:0}};
       if(!sv(KA,accounts)){delete accounts[key];return err('Prohlížeč nedovolil uložit účet (soukromé okno nebo blokovaná data webu).');}
+    }else if(tab==='del'){
+      const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.');
+      delete accounts[key];sv(KA,accounts);try{localStorage.removeItem('bo_prog_'+key);}catch(e){}
+      if(cur&&cur.toLowerCase()===key){cur=null;try{localStorage.removeItem(KS);}catch(e){}}
+      $('acct').hidden=true;ui();announceLobby('Účet '+a.name+' byl smazán i s jeho úrovněmi a skiny.');return;
     }else{
       const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.');
     }
@@ -3705,6 +3751,7 @@ const ACC=(()=>{
   }
   $('acctLoginBtn').addEventListener('click',()=>open('login'));
   $('acctRegBtn').addEventListener('click',()=>open('reg'));
+  $('acctDelBtn').addEventListener('click',()=>{const n=cur;open('del');$('acctName').value=n;setTimeout(()=>$('acctPass').focus(),40);});
   $('acctOutBtn').addEventListener('click',()=>{cur=null;try{localStorage.removeItem(KS);}catch(e){}ui();});
   $('acctClose').addEventListener('click',()=>{$('acct').hidden=true;});
   for(const b of document.querySelectorAll('#acct .tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
@@ -3762,7 +3809,8 @@ const PROG=(()=>{
     let h=0;for(const c of t+key())h=(h*31+c.charCodeAt(0))>>>0;const pool=CHAL_POOL.slice();const list=[];const kinds=new Set();
     while(list.length<3&&pool.length){h=(h*1103515245+12345)>>>0;const c=pool.splice(h%pool.length,1)[0];if(kinds.has(c.k))continue;kinds.add(c.k);list.push({id:c.id,p:0,done:false});}
     P.daily={date:t,list};save();}
-  const skin=()=>{const s=SKINS.find(x=>x.id===P.skin);return s&&s.lvl<=P.lvl?s:SKINS[0];};
+  const has=s=>s&&(s.ev?(P.owned||[]).includes(s.id):s.lvl<=P.lvl);
+  const skin=()=>{const s=ALL_SKINS().find(x=>x.id===P.skin);return has(s)?s:SKINS[0];};
   function addXP(n){const ups=[];P.total+=n;P.xp+=n;while(P.lvl<MAX_LVL&&P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;ups.push(P.lvl);}if(P.lvl>=MAX_LVL)P.xp=Math.min(P.xp,xpNeed(MAX_LVL));return ups;}
   function award(f,won){
     ensureDaily();const lines=[];const kills=f.kills||0,surv=Math.min(f.diedAt!=null&&!won?f.diedAt:matchTime,1200);
@@ -3772,17 +3820,18 @@ const PROG=(()=>{
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
     const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv)};
     for(const c of P.daily.list){if(c.done)continue;const d=CHAL_POOL.find(x=>x.id===c.id);c.p=Math.min(d.n,c.p+(ev[d.k]||0));if(c.p>=d.n){c.done=true;lines.push(['Výzva: '+d.t,250]);}}
+    awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
-    const unlocked=SKINS.filter(s=>ups.includes(s.lvl));save();ui();return{lines,gained,ups,unlocked};
+    const unlocked=SKINS.filter(s=>ups.includes(s.lvl));if(lines.evSkin)unlocked.push(lines.evSkin);save();ui();return{lines,gained,ups,unlocked};
   }
   function ui(){const n=xpNeed(P.lvl),pc=P.lvl>=MAX_LVL?100:Math.round(P.xp/n*100);
     for(const [a,b,c] of [['lvlNum','xpFill','xpTxt'],['lvlNum2','xpFill2','xpTxt2']]){$(a).textContent='Úroveň '+P.lvl;$(b).style.width=pc+'%';$(c).textContent=P.lvl>=MAX_LVL?'Maximální úroveň!':`${P.xp} / ${n} XP`;}
     const nx=SKINS.find(s=>s.lvl>P.lvl);$('xpTxt').textContent+=nx?` · další skin na úrovni ${nx.lvl}`:'';}
-  return{load,save,ui,award,skin,get data(){return P;},setSkin(id){const s=SKINS.find(x=>x.id===id);if(s&&s.lvl<=P.lvl){P.skin=id;save();return true;}return false;},
+  return{load,save,ui,award,skin,get data(){return P;},setSkin(id){const s=ALL_SKINS().find(x=>x.id===id);if(has(s)){P.skin=id;save();return true;}return false;},has,
     get daily(){ensureDaily();return P.daily;},addXP(n){const u=addXP(n);save();ui();return u;}};
 })();
 PROG.load();PROG.ui();
-window.__onAcct=()=>{PROG.load();PROG.ui();};
+window.__onAcct=()=>{PROG.load();PROG.ui();if(typeof renderEventBanner==='function'&&window.__evReady)renderEventBanner();};
 // equip a skin on a fighter; team modes keep the team colour on the suit so teams stay recognisable
 function skinFor(skin,teamCol){if(!skin)return null;if(teamCol==null)return skin;return Object.assign({},skin,{suit:teamCol,pants:null,light:null,glow:false});}
 function dressFighter(f,skin,teamCol){const old=f.mesh;const vis=old.visible;scene.remove(old);f.mesh=makeCharacter(teamCol!=null?teamCol:f.color,skinFor(skin,teamCol));f.mesh.visible=vis;f.mesh.position.copy(old.position);scene.add(f.mesh);}
@@ -3796,12 +3845,13 @@ function lockerPreview(skin){
 }
 function lockerLoop(){if($('locker').hidden){LOCK.raf=0;return;}if(LOCK.ch&&LOCK.r){LOCK.ch.rotation.y+=0.012;LOCK.ch.position.y=Math.sin(performance.now()/600)*0.03;LOCK.r.render(LOCK.scene,LOCK.cam);}LOCK.raf=requestAnimationFrame(lockerLoop);}
 function renderLocker(){
-  const P=PROG.data,cur=PROG.skin();const sel=SKINS.find(s=>s.id===LOCK.sel)||cur;
+  const P=PROG.data,cur=PROG.skin();const sel=ALL_SKINS().find(s=>s.id===LOCK.sel)||cur;
   const hex=c=>'#'+new THREE.Color(c).getHexString();
-  $('skinGrid').innerHTML=SKINS.map(s=>{const lock=s.lvl>P.lvl;const R=RARITY_N[s.r];const cols=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff];
-    return `<button class="skin${s.id===cur.id?' on':''}${lock?' locked':''}" data-id="${s.id}"><span class="rar" style="background:${R[1]}">${R[0]}</span><span>${esc(s.name)}</span><span class="sw">${cols.map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span><span class="lv">${lock?'🔒 Úroveň '+s.lvl:(s.id===cur.id?'✔ Oblečeno':'Odemčeno · klikni')}</span></button>`;}).join('');
+  const ce=currentEvent();const list=SKINS.concat(EVENTS.map(e=>e.skin).filter(s=>(P.owned||[]).includes(s.id)||(ce&&ce.skin.id===s.id)));
+  $('skinGrid').innerHTML=list.map(s=>{const lock=!PROG.has(s);const R=RARITY_N[s.r];const cols=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff];
+    return `<button class="skin${s.id===cur.id?' on':''}${lock?' locked':''}" data-id="${s.id}"><span class="rar" style="background:${s.ev?'#ff9a2e':R[1]}">${s.ev?'Event':R[0]}</span><span>${esc(s.name)}</span><span class="sw">${cols.map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span><span class="lv">${lock?(s.ev?'🔒 Event: '+esc(s.evName):'🔒 Úroveň '+s.lvl):(s.id===cur.id?'✔ Oblečeno':'Odemčeno · klikni')}</span></button>`;}).join('');
   for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{LOCK.sel=b.dataset.id;if(PROG.setSkin(b.dataset.id))sfxUI();renderLocker();});
-  $('skinName').textContent=sel.name;$('skinInfo').textContent=sel.lvl>P.lvl?`Odemkne se na úrovni ${sel.lvl} (${RARITY_N[sel.r][0]})`:(sel.id===cur.id?`${RARITY_N[sel.r][0]} · máš ho oblečený`:`${RARITY_N[sel.r][0]} · odemčeno`);
+  $('skinName').textContent=sel.name;$('skinInfo').textContent=!PROG.has(sel)?(sel.ev?`Odměna za event ${sel.evName}`:`Odemkne se na úrovni ${sel.lvl} (${RARITY_N[sel.r][0]})`):(sel.id===cur.id?`${sel.ev?'Eventový skin':RARITY_N[sel.r][0]} · máš ho oblečený`:`${sel.ev?'Eventový skin':RARITY_N[sel.r][0]} · odemčeno`);
   lockerPreview(sel);
   const D=PROG.daily;$('chalList').innerHTML=D.list.map(c=>{const d=CHAL_POOL.find(x=>x.id===c.id);const pr=d.k==='surv'?`${Math.floor(c.p/60)} / ${d.n/60} min`:`${c.p} / ${d.n}`;
     return `<div class="${c.done?'done':''}">${c.done?'✅':'⭐'} ${esc(d.t)}<em>${c.done?'Splněno':pr} · 250 XP</em></div>`;}).join('');
@@ -3817,6 +3867,58 @@ function showXP(res){
     `<div class="lvlBox"><span class="lvlNum">Úroveň ${PROG.data.lvl}</span><span class="xpBar"><i style="width:${PROG.data.lvl>=MAX_LVL?100:Math.round(PROG.data.xp/xpNeed(PROG.data.lvl)*100)}%"></i></span><span class="xpTxt">${PROG.data.xp} / ${xpNeed(PROG.data.lvl)} XP</span></div>`;
   el.hidden=false;
 }
+
+// ================= monthly events: 60 months from December 2026 to November 2031 =================
+// each calendar month has its theme; each of the 5 seasons (years) gives it a different reward skin, bonus and harder challenges
+const EV_START=[2026,11];// year, month index (0 = January)
+const EV_THEMES=[
+  {n:'Ledový festival',d:'Ostrov zamrzl a všude padá sníh.',map:'winter',acc:['crown','cape'],skins:[['Ledový strážce',0x9ad8ff],['Sněžný princ',0xe8f6ff],['Mrazivý vlk',0x6a9ac8],['Krystalová paní',0x5ff2ff],['Polární lovec',0xf2f2ff]]},
+  {n:'Srdcový týden',d:'Růžové louky a cukrové stromy.',map:'candy',acc:['halo','wings'],skins:[['Amor',0xff6a9a],['Srdcový rytíř',0xe0244a],['Růžová víla',0xffa8cf],['Čokoládový posel',0x7a4a2a],['Sladký zloděj',0xff4d8a]]},
+  {n:'Jarní tání',d:'Sníh roztál, louky se zelenají.',map:'classic',acc:['antenna'],skins:[['Pupen',0x7ad04a],['Jarní skřítek',0x4be37f],['Zahradník',0x5a9a3a],['Motýlí lovec',0xb8e04a],['Dešťový posel',0x4a8ad8]]},
+  {n:'Aprílový chaos',d:'Nic není, jak má být. Toxický ostrov a rychlé nohy.',map:'toxic',acc:['mohawk','uni'],skins:[['Šašek',0xffd23f],['Pruhovaný klaun',0xff6b3d],['Bláznivý vědec',0x9aff3a],['Kostkový chaos',0xb85cff],['Pan Naopak',0x2fd3c7]]},
+  {n:'Rozkvetlý ostrov',d:'Všechno kvete, truhly jsou plné.',map:'classic',acc:['ears'],skins:[['Včelka',0xffc81a],['Květinový duch',0xff8ac8],['Lesní srnka',0xc8884a],['Levandule',0xa88ad8],['Zahradní čáp',0xf2f2f2]]},
+  {n:'Letní pláž',d:'Horký písek a tyrkysové moře.',map:'desert',acc:['tophat'],skins:[['Plavčík',0xff4d4d],['Surfař',0x2fb8c8],['Krabí král',0xe8541a],['Mořská panna',0x2fd3a7],['Kapitán z pláže',0xf2e8c8]]},
+  {n:'Prázdninová vedra',d:'Je takové horko, že se běhá lehčeji.',map:'desert',acc:['flame'],skins:[['Žhavý',0xff7a1a],['Pouštní jezdec',0xd8a85a],['Slunečník',0xffd23f],['Ohnivý tanečník',0xe0241a],['Fata morgána',0xffb07a]]},
+  {n:'Meteorický roj',d:'Noční obloha plná hvězd, gravitace je slabší.',map:'night',acc:['antenna','halo'],skins:[['Hvězdář',0x3a4ad8],['Meteor',0xff8a3a],['Kometa',0x8ad8ff],['Mimozemšťan',0x7aff5a],['Galaktický pilot',0x8a4dff]]},
+  {n:'Podzimní sklizeň',d:'Padající listí a oranžové stromy.',map:'autumn',acc:['tophat','cape'],skins:[['Strašák',0xc8a050],['Dýňový farmář',0xe8781a],['Jablíčkář',0xc81a2a],['Houbař',0x8a5a3a],['Vítr v korunách',0xe0a03a]]},
+  {n:'Strašidelný ostrov',d:'Tma, mlha a strašidla. Vyšší šance na vzácné zbraně.',map:'night',acc:['horns','cape'],skins:[['Upírek',0x2a1a2a],['Kostlivec',0xe8e8e0],['Dýňová hlava',0xff7a1a],['Čarodějnice',0x5a2a8a],['Hřbitovní duch',0x9ab8b0]]},
+  {n:'Mlžné bažiny',d:'Hustá mlha a zelený sliz.',map:'toxic',acc:['ears','antenna'],skins:[['Žabák',0x4a9a3a],['Bažinná čarodějka',0x3a6a4a],['Mlžný přízrak',0xb8c8c0],['Vodník',0x2a8a6a],['Bludička',0xd0ff6a]]},
+  {n:'Zimní svátky',d:'Sníh, dárky a dvojnásobné XP.',map:'winter',acc:['tophat','cape'],skins:[['Sněhulák',0xf8f8ff],['Dárkový posel',0xd8242a],['Perníček',0xb8743a],['Sobí jezdec',0x8a5a3a],['Zimní kouzelník',0x2a5ad8]]},
+];
+const EV_MODS={xp2:{t:'Dvojnásobné XP',set(){}},loot:{t:'Lepší zbraně v truhlách',set(){EV_LOOT=0.15;}},speed:{t:'Rychlejší běh (+20 %)',set(){EV_SPEED=1.2;}},grav:{t:'Nízká gravitace – skáčeš výš',set(){EV_GRAV=0.55;}}};
+const EV_MOD_ORDER=['xp2','loot','speed','grav'];
+const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};// a few themes always have the bonus their story promises
+const EVENTS=[];
+for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=EV_THEMES[m];const sk=T.skins[v];
+  const mod=EV_FIXED[m]||EV_MOD_ORDER[(m+v)%4];const k=1+v*0.25;
+  const sc=new THREE.Color(sk[1]);const light=sc.clone().lerp(new THREE.Color(0xffffff),0.55).getHex(),pants=sc.clone().multiplyScalar(0.5).getHex();
+  EVENTS.push({id:`ev${y}-${m+1}`,y,m,v,i,name:T.n+' '+y,theme:T.n,desc:T.d,map:T.map,mod,
+    skin:{id:`evs${y}-${m+1}`,name:sk[0],ev:true,r:4,lvl:0,suit:sk[1],pants,light,visor:(v%2?0xffd23f:0x7ff3ff),acc:T.acc,accCol:light,glow:v>=3,evName:T.n+' '+y},
+    chal:[{t:`Vyřaď ${Math.round(15*k)} soupeřů`,k:'kills',n:Math.round(15*k)},{t:`Odehraj ${Math.round(6*k)} zápasů`,k:'games',n:Math.round(6*k)},
+      (m%3===0?{t:`Otevři ${Math.round(25*k)} truhel`,k:'chests',n:Math.round(25*k)}:m%3===1?{t:`Postav ${Math.round(120*k)} dílů`,k:'builds',n:Math.round(120*k)}:{t:`Dostaň se ${Math.round(3*k)}× do top 10`,k:'top10',n:Math.round(3*k)})]});}
+const MONTHS_CS=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+function currentEvent(){const d=new Date();return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
+function eventDaysLeft(){const d=new Date();const end=new Date(d.getFullYear(),d.getMonth()+1,1);return Math.ceil((end-d)/864e5);}
+function applyEventMods(){EV_GRAV=1;EV_SPEED=1;EV_LOOT=0;const e=currentEvent();if(e)EV_MODS[e.mod].set();return e;}
+const ALL_SKINS=()=>SKINS.concat(EVENTS.map(e=>e.skin));
+function evProgress(){const P=PROG.data,e=currentEvent();if(!e)return null;P.evp=P.evp||{};if(!P.evp[e.id])P.evp[e.id]={p:[0,0,0],done:[false,false,false],won:false};return P.evp[e.id];}
+function awardEvent(ev,lines){const e=currentEvent();if(!e)return;const st=evProgress();
+  e.chal.forEach((c,i)=>{if(st.done[i])return;st.p[i]=Math.min(c.n,st.p[i]+(ev[c.k]||0));if(st.p[i]>=c.n){st.done[i]=true;lines.push(['Eventová výzva: '+c.t,400]);}});
+  if(!st.won&&st.done.every(Boolean)){st.won=true;const P=PROG.data;P.owned=P.owned||[];if(!P.owned.includes(e.skin.id))P.owned.push(e.skin.id);lines.push(['Event dokončen: '+e.name,1000]);lines.evSkin=e.skin;}}
+function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');if(!e){el.hidden=true;return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
+  el.innerHTML=`<div class="evHead"><span class="evTag">EVENT · ${MONTHS_CS[e.m]} ${e.y}</span><b>${esc(e.name)}</b><span class="evLeft">končí za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
+  <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
+  <div class="evChal">${e.chal.map((c,i)=>`<span class="${st.done[i]?'done':''}">${st.done[i]?'✅':'⭐'} ${esc(c.t)} <em>${st.p[i]}/${c.n}</em></span>`).join('')}</div>
+  <div class="evDesc">Odměna za všechny 3 výzvy: skin <b style="color:#ffb02e">${esc(e.skin.name)}</b> + 1000 XP${st.won?' – <b style="color:var(--hp)">ZÍSKÁNO!</b>':''} · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
+  $('evCalBtn').addEventListener('click',openEvCal);}
+function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.owned||[];let html='',yr=null;const now0=new Date();
+  for(const e of EVENTS){if(e.y!==yr){if(yr!==null)html+='</div>';yr=e.y;html+=`<h3 class="evYear">${yr}</h3><div class="evGrid">`;}
+    const now=cur&&cur.id===e.id;const past=new Date(e.y,e.m+1,1)<=now0;
+    html+=`<div class="evCell${now?' now':''}${past?' past':''}"><span class="evM">${MONTHS_CS[e.m]}</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b>${owned.includes(e.skin.id)?' ✅':''}</span>${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
+  $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
+  const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
+$('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
+renderEventBanner();window.__evReady=true;
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
   if(!WITH_BOTS&&HUMANS===1)WITH_BOTS=true;
