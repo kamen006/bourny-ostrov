@@ -235,6 +235,23 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .evCell.past{opacity:.45}
 .evM{text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:11px}
 .evNow{color:#ff9a2e;font-weight:700}
+.titleTag{font-size:12px;font-weight:700;color:#ff9a2e;background:rgba(255,154,46,.14);border-radius:6px;padding:2px 8px}
+.lockTabs button small{opacity:.7;font-weight:600}
+.skin.sel{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.skin .tt{font-style:normal;color:#ff9a2e;font-size:13px}
+.skin>span:nth-child(2){padding-right:64px}
+.evBanner{--evc:#ff9a2e;border-color:color-mix(in srgb,var(--evc) 60%,transparent)!important;background:linear-gradient(110deg,color-mix(in srgb,var(--evc) 30%,transparent),rgba(16,12,30,.8) 70%)!important}
+.evTag{background:var(--evc)!important}
+.evTrack{display:flex;align-items:center;gap:10px}
+.evBar{flex:1;height:12px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
+.evBar i{display:block;height:100%;background:linear-gradient(90deg,var(--evc),#ffd23f)}
+.evPts{font-size:13px;color:var(--dim);white-space:nowrap}.evPts b{color:var(--fg)}
+.evTiers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+@media (max-width:760px){.evTiers{grid-template-columns:repeat(3,1fr)}}
+.evTier{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:7px 4px;color:var(--dim);font:600 11px var(--body);cursor:pointer}
+.evTier b{color:var(--fg);font-size:12px;line-height:1.15}
+.evTier .evIc{font-size:20px}
+.evTier.got{border-color:var(--hp);background:rgba(75,227,127,.12)}
 .note{font-size:13px;color:var(--dim);margin:0}
 #pause,#end,#nukeInfo,#bunkerInfo{background:rgba(12,9,24,.8);backdrop-filter:blur(3px)}
 #end .big{font-family:var(--display);font-size:clamp(40px,8vw,100px);line-height:.95;margin:0;text-wrap:balance}
@@ -271,7 +288,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="menu" class="overlay">
     <div class="card">
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
-      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span></div><span class="st" id="acctStats"></span></div>
+      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span><span class="titleTag" id="titleTag" hidden></span></div><span class="st" id="acctStats"></span></div>
       <div class="evBanner" id="eventBanner" hidden></div>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
@@ -358,6 +375,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
       <div class="lockWrap">
         <div class="lockPrev"><canvas id="skinCv" width="552" height="680"></canvas><b id="skinName"></b><span id="skinInfo"></span></div>
         <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="tabs lockTabs" id="lockTabs"></div>
           <div class="skinGrid" id="skinGrid"></div>
           <h3 style="margin:4px 0 0;font-family:var(--display);font-weight:400">Denní výzvy</h3>
           <div class="chal" id="chalList"></div>
@@ -994,7 +1012,14 @@ function makeGun(kind,rar){
 const accGeo={horn:new THREE.ConeGeometry(0.07,0.26,6),uni:new THREE.ConeGeometry(0.06,0.42,8),crown:new THREE.CylinderGeometry(0.25,0.27,0.12,8,1,true),spike:new THREE.ConeGeometry(0.045,0.13,4),
   mohawk:new THREE.BoxGeometry(0.07,1,0.09),ear:new THREE.ConeGeometry(0.1,0.22,4),ant:new THREE.CylinderGeometry(0.015,0.015,0.36,5),ball:new THREE.SphereGeometry(0.06,8,6),
   halo:new THREE.TorusGeometry(0.22,0.028,6,24),cape:new THREE.BoxGeometry(0.64,0.98,0.04),hat:new THREE.CylinderGeometry(0.19,0.2,0.32,12),brim:new THREE.CylinderGeometry(0.33,0.33,0.04,14),
-  plume:new THREE.BoxGeometry(0.07,0.26,0.46),flame:new THREE.ConeGeometry(0.2,0.5,7),flame2:new THREE.ConeGeometry(0.11,0.34,6),wing:new THREE.BoxGeometry(0.72,0.36,0.04)};
+  plume:new THREE.BoxGeometry(0.07,0.26,0.46),flame:new THREE.ConeGeometry(0.2,0.5,7),flame2:new THREE.ConeGeometry(0.11,0.34,6),wing:new THREE.BoxGeometry(0.72,0.36,0.04),
+  santa:new THREE.ConeGeometry(0.24,0.5,10),pom:new THREE.SphereGeometry(0.08,8,6),band:new THREE.CylinderGeometry(0.27,0.27,0.08,12),nose:new THREE.ConeGeometry(0.05,0.24,6),
+  scarf:new THREE.TorusGeometry(0.2,0.07,6,14),scarfEnd:new THREE.BoxGeometry(0.12,0.34,0.05),pump:new THREE.BoxGeometry(0.6,0.56,0.6),eye:new THREE.BoxGeometry(0.11,0.09,0.02),mouth:new THREE.BoxGeometry(0.3,0.06,0.02),stem:new THREE.CylinderGeometry(0.04,0.05,0.14,6),
+  skull:new THREE.BoxGeometry(0.54,0.54,0.54),socket:new THREE.BoxGeometry(0.13,0.12,0.02),petal:new THREE.SphereGeometry(0.075,8,6),heart:new THREE.BoxGeometry(0.11,0.11,0.03),
+  wiz:new THREE.ConeGeometry(0.22,0.62,10),wizB:new THREE.CylinderGeometry(0.36,0.36,0.03,16),star:new THREE.OctahedronGeometry(0.09,0),shades:new THREE.BoxGeometry(0.5,0.12,0.04),
+  vik:new THREE.SphereGeometry(0.29,12,8,0,6.283,0,1.6),bigeye:new THREE.SphereGeometry(0.1,10,8),aura:new THREE.TorusGeometry(0.62,0.035,6,36),leaf:new THREE.BoxGeometry(0.22,0.03,0.12),
+  jet:new THREE.CylinderGeometry(0.09,0.09,0.5,10),jetF:new THREE.ConeGeometry(0.08,0.28,8),gStripe:new THREE.BoxGeometry(0.5,0.1,1.32),
+  candyH:new THREE.TorusGeometry(0.16,0.035,6,12,Math.PI),gem:new THREE.OctahedronGeometry(0.12,0),pickBall:new THREE.SphereGeometry(0.1,10,8)};
 const accMatCache={};
 function accMat(c,glow){const k=c+(glow?'g':'');return accMatCache[k]||(accMatCache[k]=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}));}
 function addAccessories(g,list,col,suitCol){
@@ -1013,7 +1038,28 @@ function addAccessories(g,list,col,suitCol){
     else if(a==='plume')add(accGeo.plume,M,0,2.32,0.02);
     else if(a==='flame'){add(accGeo.flame,accMat(0xff6a1a,true),0,2.4,0.02);add(accGeo.flame2,accMat(0xffe23a,true),0,2.35,0.02);}
     else if(a==='wings'){add(accGeo.wing,M,-0.42,1.52,0.48,0,-0.3,0.45);add(accGeo.wing,M,0.42,1.52,0.48,0,0.3,-0.45);}
+    else if(a==='santa'){add(accGeo.band,accMat(0xffffff),0,2.19,0);add(accGeo.santa,accMat(0xd8242a),0,2.45,0.05,0.3);add(accGeo.pom,accMat(0xffffff),0,2.65,0.17);}
+    else if(a==='carrot')add(accGeo.nose,accMat(0xff7a1a),0,1.92,-0.36,-Math.PI/2);
+    else if(a==='scarf'){add(accGeo.scarf,M,0,1.68,0,Math.PI/2);add(accGeo.scarfEnd,M,0.12,1.5,-0.2,0.2);}
+    else if(a==='pumpkin'){add(accGeo.pump,accMat(0xff7a1a),0,1.94,0);const E=accMat(0xffd23f,true);add(accGeo.eye,E,-0.12,2.0,-0.305);add(accGeo.eye,E,0.12,2.0,-0.305);add(accGeo.mouth,E,0,1.82,-0.305);add(accGeo.stem,accMat(0x3a7a2a),0,2.28,0);}
+    else if(a==='skull'){add(accGeo.skull,accMat(0xeeeee0),0,1.93,0);const D=accMat(0x120f1f);add(accGeo.socket,D,-0.12,1.98,-0.275);add(accGeo.socket,D,0.12,1.98,-0.275);add(accGeo.mouth,D,0,1.8,-0.275).scale.x=0.7;}
+    else if(a==='flowers'){const cs=[0xff7ab8,0xffe14d,0xffffff,0xb98cff,0xff6a4d];for(let k=0;k<8;k++){const t=k/8*6.283;add(accGeo.petal,accMat(cs[k%5]),Math.cos(t)*0.25,2.2,Math.sin(t)*0.25);}}
+    else if(a==='heart'){const R=accMat(0xff2a5a,true);add(accGeo.heart,R,-0.05,1.42,-0.25,0,0,0.78);add(accGeo.heart,R,0.05,1.42,-0.25,0,0,0.78);add(accGeo.heart,R,0,1.36,-0.25,0,0,0.78);}
+    else if(a==='wizard'){add(accGeo.wizB,M,0,2.18,0);add(accGeo.wiz,M,0,2.5,0.04,0.15);add(accGeo.star,accMat(0xffd23f,true),0,2.42,-0.13);}
+    else if(a==='shades')add(accGeo.shades,accMat(0x111118),0,1.96,-0.28);
+    else if(a==='viking'){add(accGeo.vik,accMat(0x9aa3b3),0,2.02,0);add(accGeo.horn,accMat(0xf4ead0),-0.3,2.2,0,0,0,0.9);add(accGeo.horn,accMat(0xf4ead0),0.3,2.2,0,0,0,-0.9);}
+    else if(a==='bigeyes'){const B=accMat(0x111118,true);add(accGeo.bigeye,B,-0.12,1.98,-0.24).scale.set(1,1.4,0.5);add(accGeo.bigeye,B,0.12,1.98,-0.24).scale.set(1,1.4,0.5);}
+    else if(a==='stars'){const Y=accMat(0xffe68a,true);for(let k=0;k<5;k++){const t=k/5*6.283;add(accGeo.star,Y,Math.cos(t)*0.32,2.38+Math.sin(k*2)*0.05,Math.sin(t)*0.32);}}
+    else if(a==='aura'){const m=add(accGeo.aura,accMat(col,true),0,0.06,0,Math.PI/2);m.castShadow=false;const m2=add(accGeo.aura,accMat(col,true),0,2.6,0,Math.PI/2);m2.scale.setScalar(0.45);m2.castShadow=false;}
+    else if(a==='leaf'){add(accGeo.stem,accMat(0x5a3a1a),0,2.24,0);add(accGeo.leaf,accMat(0x4be37f),0.1,2.3,0,0,0,0.4);}
+    else if(a==='jetpack'){const J=accMat(0x9aa3b3);add(accGeo.jet,J,-0.13,1.3,0.5);add(accGeo.jet,J,0.13,1.3,0.5);const F=accMat(0xff8a1a,true);add(accGeo.jetF,F,-0.13,0.95,0.5,Math.PI);add(accGeo.jetF,F,0.13,0.95,0.5,Math.PI);}
   }
+}
+function addPickStyle(g,P){const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
+  if(P.style==='candy')add(accGeo.candyH,accMat(P.t),0.0,-0.55,0,0,0,0);
+  else if(P.style==='gem')add(accGeo.gem,accMat(P.tip,true),0,-0.7,-0.08);
+  else if(P.style==='ball')add(accGeo.pickBall,accMat(P.tip,true),0,0.12,0);
+  else if(P.style==='star')add(accGeo.star,accMat(P.tip,true),-0.42,-0.72,0).scale.setScalar(1.4);
 }
 // skin (optional): {suit,pants,light,visor,acc:[...],accCol,glow} – colours and head/back accessories, see SKINS in tail.js
 function makeCharacter(color,skin){
@@ -1028,15 +1074,16 @@ function makeCharacter(color,skin){
   box(bgeo.torso,suit,0,1.26,0);box(bgeo.chest,light,0,1.36,-0.21);box(bgeo.belt,darkMat,0,0.92,0);box(bgeo.buckle,goldMat,0,0.92,-0.23);
   box(bgeo.pouch,pants,-0.26,0.86,-0.18);box(bgeo.pouch,pants,0.26,0.86,-0.18);
   box(bgeo.neck,darkMat,0,1.66,0);box(bgeo.head,suit,0,1.92,0);box(bgeo.visor,visorMat,0,1.95,-0.25);
-  box(bgeo.visorS,visorMat,-0.25,1.95,-0.1);box(bgeo.visorS,visorMat,0.25,1.95,-0.1);if(!(S.acc&&S.acc.some(a=>['crown','tophat','mohawk','plume','flame','halo'].includes(a))))box(bgeo.crest,light,0,2.2,0.02);
+  box(bgeo.visorS,visorMat,-0.25,1.95,-0.1);box(bgeo.visorS,visorMat,0.25,1.95,-0.1);if(!(S.acc&&S.acc.some(a=>['crown','tophat','mohawk','plume','flame','halo','santa','pumpkin','skull','wizard','viking','flowers','stars','leaf'].includes(a))))box(bgeo.crest,light,0,2.2,0.02);
   box(bgeo.pack,pants,0,1.3,0.32);box(bgeo.packS,light,0,1.42,0.33);
   const shL=new THREE.Group();shL.position.set(-0.44,1.56,0);g.add(shL);box(bgeo.pad,light,-0.02,0.02,0,shL);box(bgeo.arm,suit,0,-0.3,0,shL);box(bgeo.glove,darkMat,0,-0.63,0,shL);
   const shR=new THREE.Group();shR.position.set(0.44,1.56,0);g.add(shR);box(bgeo.pad,light,0.02,0.02,0,shR);box(bgeo.arm,suit,0,-0.3,0,shR);box(bgeo.glove,darkMat,0,-0.63,0,shR);
   const gun=new THREE.Group();gun.position.set(0,-0.68,-0.02);gun.rotation.x=-Math.PI/2;shR.add(gun);
   const pickG=new THREE.Group();pickG.position.set(0,-0.68,0);shR.add(pickG);
-  box(bgeo.pickH,M_wood(),0,-0.3,0,pickG);box(bgeo.pickT,steelMat,0,-0.7,0,pickG);box(bgeo.pickTip,goldMat,0.42,-0.72,0,pickG);
+  const PK=S.pick;box(bgeo.pickH,PK?accMat(PK.h,PK.glow):M_wood(),0,-0.3,0,pickG);box(bgeo.pickT,PK?accMat(PK.t,PK.glow):steelMat,0,-0.7,0,pickG);box(bgeo.pickTip,PK?accMat(PK.tip,true):goldMat,0.42,-0.72,0,pickG);
+  if(PK&&PK.style)addPickStyle(pickG,PK);
   const glider=new THREE.Group();glider.position.y=2.9;g.add(glider);
-  glider.add(new THREE.Mesh(bgeo.wing,suit));const we=new THREE.Mesh(bgeo.wingE,light);we.position.z=-0.65;glider.add(we);
+  const GL=S.glider;glider.add(new THREE.Mesh(bgeo.wing,GL?accMat(GL.c):suit));const we=new THREE.Mesh(bgeo.wingE,GL?accMat(GL.e,GL.glow):light);if(GL&&GL.stripe){const st=new THREE.Mesh(accGeo.gStripe,accMat(GL.e,GL.glow));st.position.y=0.05;glider.add(st);}we.position.z=-0.65;glider.add(we);
   for(const sx of [-1.2,1.2]){const s=new THREE.Mesh(bgeo.strut,darkMat);s.position.set(sx*0.55,-1,0);s.rotation.z=sx*0.25;glider.add(s);}
   glider.visible=false;
   if(S.acc)addAccessories(g,S.acc,S.accCol!=null?S.accCol:c3.getHex(),sc);
@@ -2416,11 +2463,11 @@ function clearWorld(){
   clearVehicles();clearProjectiles();if(bunker)setBunkerDoor(bunker,true,true);clearTeamBunkers();clearBoss();for(const v of views)closeShop(v);
   trees.forEach((t,i)=>{if(t.blocked)return;if(!t.alive){t.alive=true;setTreeVisible(i,true);}t.hp=t.maxHp;});
   rocks.forEach((r,i)=>{if(r.blocked)return;if(!r.alive){r.alive=true;setRockVisible(i,true);}r.hp=r.maxHp;});
-  destroyViews();teams=[];clearArena();
+  destroyViews();teams=[];clearArena();clearEvItems();
 }
 let matchSeq=0;
 function newMatch(){
-  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=0;applyEventMods();
+  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=0;applyEventMods();
   matchOver=false;humansDone=false;matchTime=0;suddenDone=false;botNukeT=30;
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
@@ -2429,12 +2476,12 @@ function newMatch(){
   $('views').hidden=false;$('end').hidden=true;$('pause').hidden=true;
 }
 // P1 wears the chosen skin; bots get random skins so the island looks lively
-function dressAll(teamColOf){const pool=SKINS.slice(1);const ce=currentEvent();if(ce)for(let k=0;k<5;k++)pool.push(ce.skin);
+function dressAll(teamColOf){const pool=SKINS.slice(1);const ce=currentEvent();if(ce)for(let k=0;k<5;k++)pool.push(ce.skin,ce.glow);
   for(const f of fighters){const tc=teamColOf(f);
-    if(f.view&&f.view.i===0)dressFighter(f,PROG.skin(),tc);
+    if(f.view&&f.view.i===0)dressFighter(f,PROG.look(),tc);
     else if(!f.view&&Math.random()<0.75)dressFighter(f,pick(pool),tc);}}
 function setupBR(){
-  buildMapBase(applyBRTheme(pickBRMap()));
+  buildMapBase(applyBRTheme(pickBRMap()));spawnEvItems();
   stormMesh.visible=true;
   for(const s of chestSpots)if(Math.random()<0.85)spawnChest(s);
   for(const s of lootSpots)if(Math.random()<0.6){const it=Math.random()<0.55?{type:'weapon',w:newWeapon(rollKind(),rollRarity(-0.1))}:pick([{type:'ammo',kind:varAmmo(pick(['light','heavy','shells'])),amount:0},{type:'med',amount:1},{type:'shield',amount:1},{type:'mats',amount:30}]);
@@ -3594,7 +3641,7 @@ function update(dt,now){
   }
   chestMat.emissiveIntensity=0.6+Math.sin(tt*4)*0.4;chestGlowMat.opacity=0.45+Math.sin(tt*4)*0.25;
   windU.value=tt;if(waterMat)waterMat.uniforms.uT.value=tt;stormMat.uniforms.uT.value=tt;
-  updateThemeFx(dt);updateBRFx(dt,camera.position);cloudIM.position.x+=dt*1.2;if(cloudIM.position.x>400)cloudIM.position.x=-400;
+  updateThemeFx(dt);updateBRFx(dt,camera.position);if(started&&!paused)updateEvItems(dt);cloudIM.position.x+=dt*1.2;if(cloudIM.position.x>400)cloudIM.position.x=-400;
   for(const m of bwObjs){if(m.userData.spin)m.rotation.z+=dt*1.5;if(m.userData.spinY)m.rotation.y+=dt*1.2;}
   updateBossBar();
   updateFlashes(dt);
@@ -3798,19 +3845,29 @@ const CHAL_POOL=[
   {id:'b20',t:'Postav 20 dílů',k:'builds',n:20},{id:'b60',t:'Postav 60 dílů',k:'builds',n:60},
   {id:'bw1',t:'Odehraj zápas v Bedwars',k:'bw',n:1},{id:'s5',t:'Přežij celkem 10 minut',k:'surv',n:600},
 ];
+// ---- cosmetics you can earn by level (event ones are generated below) ----
+const LEVEL_PICKS=[{id:'',name:'Základní krumpáč',lvl:1,d:null},{id:'pk-gold',name:'Zlatý krumpáč',lvl:5,d:{h:0x5a3a1a,t:0xffd23f,tip:0xfff4c0,style:'gem'}},
+  {id:'pk-neon',name:'Neonový krumpáč',lvl:15,d:{h:0x16161c,t:0x2fd3c7,tip:0xff2a8a,style:'ball',glow:true}},{id:'pk-obsid',name:'Obsidiánová sekera',lvl:45,d:{h:0x2a1a2a,t:0x120f1f,tip:0xb85cff,style:'gem',glow:true}}];
+const LEVEL_GLIDERS=[{id:'',name:'Kluzák v barvě obleku',lvl:1,d:null},{id:'gl-sky',name:'Nebeský kluzák',lvl:3,d:{c:0x8ad8ff,e:0xffffff,stripe:1}},
+  {id:'gl-flame',name:'Plamenný kluzák',lvl:22,d:{c:0x2a1a18,e:0xff7a1a,stripe:1,glow:1}},{id:'gl-royal',name:'Královský kluzák',lvl:55,d:{c:0x5a2ad0,e:0xffd23f,stripe:1,glow:1}}];
+const LEVEL_TITLES=[{id:'',name:'Bez titulu',lvl:1},{id:'tt-fighter',name:'Bojovník',lvl:10},{id:'tt-vet',name:'Veterán ostrova',lvl:25},{id:'tt-legend',name:'Legenda',lvl:50},{id:'tt-king',name:'Pán bouře',lvl:100}];
 const PROG=(()=>{
   const key=()=>'bo_prog_'+((ACC.name()||'').toLowerCase()||'_host');
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
   let P=null;
   function load(){let d=null;try{d=JSON.parse(localStorage.getItem(key())||'null');}catch(e){}
-    P=Object.assign({lvl:1,xp:0,total:0,skin:'scout'},d||{});ensureDaily();return P;}
+    P=Object.assign({lvl:1,xp:0,total:0,skin:'scout',pick:'',glider:'',title:'',owned:[]},d||{});P.owned=P.owned||[];ensureDaily();return P;}
   function save(){try{localStorage.setItem(key(),JSON.stringify(P));}catch(e){}}
   function ensureDaily(){const t=today();if(P.daily&&P.daily.date===t)return;
     let h=0;for(const c of t+key())h=(h*31+c.charCodeAt(0))>>>0;const pool=CHAL_POOL.slice();const list=[];const kinds=new Set();
     while(list.length<3&&pool.length){h=(h*1103515245+12345)>>>0;const c=pool.splice(h%pool.length,1)[0];if(kinds.has(c.k))continue;kinds.add(c.k);list.push({id:c.id,p:0,done:false});}
     P.daily={date:t,list};save();}
-  const has=s=>s&&(s.ev?(P.owned||[]).includes(s.id):s.lvl<=P.lvl);
-  const skin=()=>{const s=ALL_SKINS().find(x=>x.id===P.skin);return has(s)?s:SKINS[0];};
+  const has=s=>!!s&&(s.ev?P.owned.includes(s.id):(s.lvl||1)<=P.lvl);
+  const find=(kind,id)=>COS(kind).find(x=>x.id===id);
+  const skin=()=>{const s=find('skin',P.skin);return has(s)?s:SKINS[0];};
+  const pickD=()=>{const s=find('pick',P.pick);return has(s)?s.d:null;};
+  const gliderD=()=>{const s=find('glider',P.glider);return has(s)?s.d:null;};
+  const title=()=>{const s=find('title',P.title);return has(s)&&s.id?s.name:'';};
   function addXP(n){const ups=[];P.total+=n;P.xp+=n;while(P.lvl<MAX_LVL&&P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;ups.push(P.lvl);}if(P.lvl>=MAX_LVL)P.xp=Math.min(P.xp,xpNeed(MAX_LVL));return ups;}
   function award(f,won){
     ensureDaily();const lines=[];const kills=f.kills||0,surv=Math.min(f.diedAt!=null&&!won?f.diedAt:matchTime,1200);
@@ -3818,106 +3875,207 @@ const PROG=(()=>{
     if(surv>=30)lines.push([`Přežití (${Math.floor(surv/60)}:${String(Math.floor(surv%60)).padStart(2,'0')})`,Math.round(surv*0.3)]);
     let place=0;if(MODE==='br'){place=won?1:(f.place||0);if(place&&place<=10&&!won)lines.push([`Umístění #${place}`,(11-place)*20]);}
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
-    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv)};
+    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0};
     for(const c of P.daily.list){if(c.done)continue;const d=CHAL_POOL.find(x=>x.id===c.id);c.p=Math.min(d.n,c.p+(ev[d.k]||0));if(c.p>=d.n){c.done=true;lines.push(['Výzva: '+d.t,250]);}}
-    awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
+    const evr=awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
-    const unlocked=SKINS.filter(s=>ups.includes(s.lvl));if(lines.evSkin)unlocked.push(lines.evSkin);save();ui();return{lines,gained,ups,unlocked};
+    const unlocked=[];for(const k of ['skin','pick','glider','title'])for(const s of COS(k))if(!s.ev&&s.id!==''&&ups.includes(s.lvl))unlocked.push(s);
+    save();ui();return{lines,gained,ups,unlocked,ev:evr};
   }
   function ui(){const n=xpNeed(P.lvl),pc=P.lvl>=MAX_LVL?100:Math.round(P.xp/n*100);
     for(const [a,b,c] of [['lvlNum','xpFill','xpTxt'],['lvlNum2','xpFill2','xpTxt2']]){$(a).textContent='Úroveň '+P.lvl;$(b).style.width=pc+'%';$(c).textContent=P.lvl>=MAX_LVL?'Maximální úroveň!':`${P.xp} / ${n} XP`;}
-    const nx=SKINS.find(s=>s.lvl>P.lvl);$('xpTxt').textContent+=nx?` · další skin na úrovni ${nx.lvl}`:'';}
-  return{load,save,ui,award,skin,get data(){return P;},setSkin(id){const s=ALL_SKINS().find(x=>x.id===id);if(has(s)){P.skin=id;save();return true;}return false;},has,
+    const nx=SKINS.find(s=>s.lvl>P.lvl);$('xpTxt').textContent+=nx?` · další skin na úrovni ${nx.lvl}`:'';
+    const t=title();$('titleTag').textContent=t?'„'+t+'“':'';$('titleTag').hidden=!t;}
+  return{load,save,ui,award,skin,has,title,get data(){return P;},
+    equip(kind,id){const s=find(kind,id);if(!has(s))return false;P[kind]=id;save();ui();return true;},
+    equipped(kind){return P[kind]||'';},
+    look(){return Object.assign({},skin(),{pick:pickD(),glider:gliderD()});},
+    setSkin(id){return this.equip('skin',id);},
     get daily(){ensureDaily();return P.daily;},addXP(n){const u=addXP(n);save();ui();return u;}};
 })();
+// ================= monthly events: 60 months from December 2026 to November 2031 =================
+// each calendar month has a theme; every year (season) it brings a different skin with its own accessories, harder challenges and a different bonus.
+// rewards come from event points (each match, collecting event items on the island, challenges): title → pickaxe → glider → skin → shining skin → 3000 XP
+const EV_START=[2026,11];
+const EV_THEMES=[
+  {n:'Ledový festival',d:'Ostrov zamrzl a všude padá sníh. Sbírej sněhové vločky.',map:'winter',c:0x5ff2ff,item:'snowflake',itemN:'sněhové vločky',title:'Pán ledu',
+   pick:{n:'Ledový cepín',h:0xdff4ff,t:0x8ad8ff,tip:0x5ff2ff,style:'gem',glow:true},glider:{n:'Ledové křídlo',c:0xbfe8ff,e:0x5ff2ff,stripe:1,glow:1},
+   skins:[['Ledový strážce',0x9ad8ff,['crown','scarf']],['Sněžný princ',0xe8f6ff,['viking','cape']],['Mrazivý vlk',0x6a9ac8,['ears','scarf']],['Krystalová paní',0x5ff2ff,['crown','aura','cape']],['Polární lovec',0xf2f2ff,['shades','scarf','jetpack']]]},
+  {n:'Srdcový týden',d:'Růžové louky a cukrové stromy. Sbírej srdíčka.',map:'candy',c:0xff4d8a,item:'heart',itemN:'srdíčka',title:'Srdcař',
+   pick:{n:'Lízátková palice',h:0xffffff,t:0xff4d8a,tip:0xff2a5a,style:'candy'},glider:{n:'Růžový kluzák',c:0xffb3dc,e:0xff2a5a,stripe:1},
+   skins:[['Amor',0xff6a9a,['heart','halo','wings']],['Srdcový rytíř',0xe0244a,['heart','crown','cape']],['Růžová víla',0xffa8cf,['heart','flowers','wings']],['Čokoládový posel',0x7a4a2a,['heart','shades']],['Sladký zloděj',0xff4d8a,['heart','ears','aura']]]},
+  {n:'Jarní tání',d:'Sníh roztál, louky se zelenají. Sbírej jarní kytičky.',map:'classic',c:0x7ad04a,item:'flower',itemN:'kytičky',title:'Jarní poutník',
+   pick:{n:'Pučící motyka',h:0x8a6a3a,t:0x4be37f,tip:0xffe14d,style:'ball'},glider:{n:'Lístkový kluzák',c:0x9ae07a,e:0xffe14d},
+   skins:[['Pupen',0x7ad04a,['leaf','scarf']],['Jarní skřítek',0x4be37f,['flowers','ears']],['Zahradník',0x5a9a3a,['tophat','scarf']],['Motýlí lovec',0xb8e04a,['flowers','wings']],['Dešťový posel',0x4a8ad8,['leaf','antenna','aura']]]},
+  {n:'Aprílový chaos',d:'Nic není, jak má být. Rychlé nohy a bláznivé hvězdičky.',map:'toxic',c:0xb85cff,item:'star',itemN:'bláznivé hvězdičky',title:'Král chaosu',
+   pick:{n:'Hvězdná hůlka',h:0xffd23f,t:0xb85cff,tip:0x2fd3c7,style:'star',glow:true},glider:{n:'Pruhovaný kluzák',c:0xff6b3d,e:0x2fd3c7,stripe:1},
+   skins:[['Šašek',0xffd23f,['wizard','shades']],['Pruhovaný klaun',0xff6b3d,['mohawk','carrot']],['Bláznivý vědec',0x9aff3a,['bigeyes','antenna']],['Kostkový chaos',0xb85cff,['uni','mohawk','aura']],['Pan Naopak',0x2fd3c7,['tophat','shades','jetpack']]]},
+  {n:'Rozkvetlý ostrov',d:'Všechno kvete a truhly jsou plné. Sbírej květy.',map:'classic',c:0xff8ac8,item:'flower',itemN:'květy',title:'Zahradník roku',
+   pick:{n:'Květinová lopatka',h:0x5a9a3a,t:0xff8ac8,tip:0xffe14d,style:'ball'},glider:{n:'Okvětní kluzák',c:0xffd0ea,e:0x4be37f},
+   skins:[['Včelka',0xffc81a,['antenna','wings']],['Květinový duch',0xff8ac8,['flowers','halo']],['Lesní srnka',0xc8884a,['ears','flowers']],['Levandule',0xa88ad8,['flowers','leaf','cape']],['Zahradní čáp',0xf2f2f2,['flowers','wings','aura']]]},
+  {n:'Letní pláž',d:'Horký písek a tyrkysové moře. Sbírej mušle.',map:'desert',c:0x2fb8c8,item:'shell',itemN:'mušle',title:'Plážový šampion',
+   pick:{n:'Surfařská pádlo-sekera',h:0xf2e8c8,t:0x2fb8c8,tip:0xff6a4d,style:'gem'},glider:{n:'Slunečníkový kluzák',c:0xffe08a,e:0x2fb8c8,stripe:1},
+   skins:[['Plavčík',0xff4d4d,['shades','scarf']],['Surfař',0x2fb8c8,['shades','mohawk']],['Krabí král',0xe8541a,['crown','shades']],['Mořská panna',0x2fd3a7,['flowers','halo','aura']],['Kapitán z pláže',0xf2e8c8,['tophat','shades','cape']]]},
+  {n:'Prázdninová vedra',d:'Je takové horko, že se běhá lehčeji. Sbírej sluníčka.',map:'desert',c:0xff7a1a,item:'sun',itemN:'sluníčka',title:'Žhavá hlava',
+   pick:{n:'Žhavá sekera',h:0x2a1a18,t:0xff5a1a,tip:0xffd23f,style:'gem',glow:true},glider:{n:'Ohnivý kluzák',c:0xff7a1a,e:0xffd23f,stripe:1,glow:1},
+   skins:[['Žhavý',0xff7a1a,['flame','shades']],['Pouštní jezdec',0xd8a85a,['shades','scarf','cape']],['Slunečník',0xffd23f,['crown','flame']],['Ohnivý tanečník',0xe0241a,['flame','aura','wings']],['Fata morgána',0xffb07a,['horns','flame','cape']]]},
+  {n:'Meteorický roj',d:'Noční obloha plná hvězd a slabší gravitace. Sbírej padlé hvězdy.',map:'night',c:0x5a6aff,item:'star',itemN:'padlé hvězdy',title:'Lovec hvězd',
+   pick:{n:'Meteorické kladivo',h:0x3a4ad8,t:0x8a4dff,tip:0xffe68a,style:'star',glow:true},glider:{n:'Hvězdný kluzák',c:0x1a1a4a,e:0xffe68a,stripe:1,glow:1},
+   skins:[['Hvězdář',0x3a4ad8,['wizard','stars']],['Meteor',0xff8a3a,['flame','jetpack']],['Kometa',0x8ad8ff,['stars','antenna','aura']],['Mimozemšťan',0x7aff5a,['bigeyes','antenna']],['Galaktický pilot',0x8a4dff,['jetpack','stars','cape']]]},
+  {n:'Podzimní sklizeň',d:'Padající listí a oranžové stromy. Sbírej jablka.',map:'autumn',c:0xe8781a,item:'apple',itemN:'jablka',title:'Sklízeč',
+   pick:{n:'Sklízecí kosa',h:0x6a4a2a,t:0xe8781a,tip:0xc81a2a,style:'ball'},glider:{n:'Listový kluzák',c:0xe0a03a,e:0xc81a2a},
+   skins:[['Strašák',0xc8a050,['tophat','scarf']],['Dýňový farmář',0xe8781a,['pumpkin','scarf']],['Jablíčkář',0xc81a2a,['leaf','scarf']],['Houbař',0x8a5a3a,['wizard','cape']],['Vítr v korunách',0xe0a03a,['viking','cape','aura']]]},
+  {n:'Strašidelný ostrov',d:'Tma, mlha a strašidla. Vyšší šance na vzácné zbraně. Sbírej svítící dýně.',map:'night',c:0x8a2aff,item:'pumpkin',itemN:'svítící dýně',title:'Strašidlo',
+   pick:{n:'Kostěná kosa',h:0xeeeee0,t:0x2a1a2a,tip:0xff7a1a,style:'gem',glow:true},glider:{n:'Netopýří kluzák',c:0x2a1a2a,e:0xff7a1a,stripe:1,glow:1},
+   skins:[['Upírek',0x2a1a2a,['horns','cape']],['Kostlivec',0xe8e8e0,['skull','cape']],['Dýňová hlava',0xff7a1a,['pumpkin','cape']],['Čarodějnice',0x5a2a8a,['wizard','cape','aura']],['Hřbitovní duch',0x9ab8b0,['skull','horns','wings']]]},
+  {n:'Mlžné bažiny',d:'Hustá mlha a zelený sliz. Sbírej bludičky.',map:'toxic',c:0x4a9a3a,item:'orb',itemN:'bludičky',title:'Pán bažin',
+   pick:{n:'Bažinná hůl',h:0x3a6a4a,t:0x9aff3a,tip:0xd0ff6a,style:'ball',glow:true},glider:{n:'Mlžný kluzák',c:0x2a5a3a,e:0x9aff3a,stripe:1},
+   skins:[['Žabák',0x4a9a3a,['bigeyes','scarf']],['Bažinná čarodějka',0x3a6a4a,['wizard','scarf']],['Mlžný přízrak',0xb8c8c0,['skull','leaf']],['Vodník',0x2a8a6a,['tophat','scarf','cape']],['Bludička',0xd0ff6a,['halo','aura','stars']]]},
+  {n:'Zimní svátky',d:'Sníh, dárky a dvojnásobné XP. Sbírej dárky.',map:'winter',c:0xd8242a,item:'gift',itemN:'dárky',title:'Zimní hrdina',
+   pick:{n:'Cukrová hůl',h:0xffffff,t:0xd8242a,tip:0x4be37f,style:'candy'},glider:{n:'Saně v oblacích',c:0xd8242a,e:0xffffff,stripe:1},
+   skins:[['Sněhulák',0xf8f8ff,['tophat','carrot','scarf']],['Dárkový posel',0xd8242a,['santa','cape']],['Perníček',0xb8743a,['santa','scarf']],['Sobí jezdec',0x8a5a3a,['ears','scarf','santa']],['Zimní kouzelník',0x2a5ad8,['wizard','stars','aura']]]},
+];
+const EV_MODS={xp2:{t:'Dvojnásobné XP',set(){}},loot:{t:'Lepší zbraně v truhlách',set(){EV_LOOT=0.15;}},speed:{t:'Rychlejší běh (+20 %)',set(){EV_SPEED=1.2;}},grav:{t:'Nízká gravitace – skáčeš výš',set(){EV_GRAV=0.55;}}};
+const EV_MOD_ORDER=['xp2','loot','speed','grav'];
+const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};
+const EV_TIERS=[{p:40,k:'title',t:'Titul'},{p:100,k:'pick',t:'Krumpáč'},{p:170,k:'glider',t:'Kluzák'},{p:250,k:'skin',t:'Skin'},{p:350,k:'glow',t:'Zářivý skin'},{p:470,k:'xp',t:'3000 XP'}];
+const EV_ICON={title:'🏷️',pick:'⛏️',glider:'🪂',skin:'🧍',glow:'✨',xp:'⭐'};
+const EVENTS=[];
+for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=EV_THEMES[m];const sk=T.skins[v];
+  const mod=EV_FIXED[m]||EV_MOD_ORDER[(m+v)%4];const k=1+v*0.2;const id=`${y}-${m+1}`;
+  const sc=new THREE.Color(sk[1]);const light=sc.clone().lerp(new THREE.Color(0xffffff),0.55).getHex(),pants=sc.clone().multiplyScalar(0.5).getHex();
+  const e={id:'ev'+id,y,m,v,i,name:T.n+' '+y,theme:T.n,desc:T.d,map:T.map,mod,c:T.c,item:T.item,itemN:T.itemN};
+  const base={ev:e,evName:e.name};
+  e.skin=Object.assign({id:'evs'+id,kind:'skin',name:sk[0],r:4,suit:sk[1],pants,light,visor:(v%2?0xffd23f:0x7ff3ff),acc:sk[2],accCol:light,glow:false,tier:3},base);
+  e.glow=Object.assign({},e.skin,{id:'evs'+id+'-g',name:sk[0]+' (zářivý)',glow:true,acc:sk[2].includes('aura')?sk[2]:sk[2].concat(['aura']),accCol:T.c,r:5,tier:4});
+  e.pick=Object.assign({id:'evp'+id,kind:'pick',name:T.pick.n+' '+y,d:Object.assign({},T.pick,v>=2?{glow:true}:{}),tier:1},base);
+  e.glider=Object.assign({id:'evg'+id,kind:'glider',name:T.glider.n+' '+y,d:Object.assign({},T.glider),tier:2},base);
+  e.title=Object.assign({id:'evt'+id,kind:'title',name:T.title+' '+y,tier:0},base);
+  const extra=[{t:'Otevři %n truhel',k:'chests',n:15},{t:'Postav %n dílů',k:'builds',n:80},{t:'Dostaň se %n× do top 10',k:'top10',n:3},{t:'Vyhraj %n zápas',k:'wins',n:1},{t:'Odehraj %n zápasy v Bedwars',k:'bw',n:2}];
+  const ex=[extra[(m+v)%5],extra[(m+v+2)%5]];
+  e.chal=[{t:'Vyřaď %n soupeřů',k:'kills',n:12},{t:'Odehraj %n zápasů',k:'games',n:5},{t:'Sesbírej %n '+T.itemN,k:'items',n:15},...ex].map(c=>{const n=c.k==='wins'||c.k==='bw'?c.n:Math.round(c.n*k);return{t:c.t.replace('%n',n),k:c.k,n};});
+  EVENTS.push(e);}
+function COS(kind){
+  if(kind==='skin')return SKINS.concat(...EVENTS.map(e=>[e.skin,e.glow]));
+  if(kind==='pick')return LEVEL_PICKS.concat(EVENTS.map(e=>e.pick));
+  if(kind==='glider')return LEVEL_GLIDERS.concat(EVENTS.map(e=>e.glider));
+  return LEVEL_TITLES.concat(EVENTS.map(e=>e.title));}
+const ALL_SKINS=()=>COS('skin');
+const MONTHS_CS=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+function currentEvent(){const d=new Date();return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
+function eventDaysLeft(){const d=new Date();const end=new Date(d.getFullYear(),d.getMonth()+1,1);return Math.ceil((end-d)/864e5);}
+function applyEventMods(){EV_GRAV=1;EV_SPEED=1;EV_LOOT=0;const e=currentEvent();if(e)EV_MODS[e.mod].set();return e;}
+function tierReward(e,t){return t.k==='glow'?e.glow:t.k==='xp'?null:e[t.k];}
+function evProgress(){const P=PROG.data,e=currentEvent();if(!e)return null;P.evp=P.evp||{};let st=P.evp[e.id];
+  if(!st||!st.p||st.p.length!==e.chal.length)st=P.evp[e.id]={pts:0,p:e.chal.map(()=>0),done:e.chal.map(()=>false),tiers:EV_TIERS.map(()=>false)};return st;}
+function awardEvent(ev,lines){const e=currentEvent();if(!e)return null;const st=evProgress();let ep=10+ev.kills*4+(ev.top10?15:0)+(ev.wins?40:0)+(ev.items||0)*3;
+  const epl=[['Odehraný zápas',10]];if(ev.kills)epl.push([`Vyřazení (${ev.kills}×)`,ev.kills*4]);if(ev.items)epl.push([`Sesbírané ${e.itemN} (${ev.items}×)`,ev.items*3]);if(ev.top10&&!ev.wins)epl.push(['Top 10',15]);if(ev.wins)epl.push(['Výhra',40]);
+  e.chal.forEach((c,i)=>{if(st.done[i])return;st.p[i]=Math.min(c.n,st.p[i]+(ev[c.k]||0));if(st.p[i]>=c.n){st.done[i]=true;ep+=30;epl.push(['Eventová výzva: '+c.t,30]);lines.push(['Eventová výzva: '+c.t,300]);}});
+  st.pts+=ep;const got=[];
+  EV_TIERS.forEach((t,i)=>{if(st.tiers[i]||st.pts<t.p)return;st.tiers[i]=true;const r=tierReward(e,t);
+    if(r){if(!PROG.data.owned.includes(r.id))PROG.data.owned.push(r.id);got.push(r);}else{lines.push(['Odměna eventu: '+t.t,3000]);got.push({name:'3000 XP',kind:'xp'});}});
+  return{ep,epl,pts:st.pts,got};}
+// ---- event items scattered on the island during Battle royale ----
+const evItems=[];
+const evItemMat={};
+function evItemMesh(kind,col){
+  const g=new THREE.Group();const M=c=>evItemMat[c]||(evItemMat[c]=new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Color(c).multiplyScalar(0.35)}));const G=c=>accMat(c,true);
+  const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
+  if(kind==='gift'){add(new THREE.BoxGeometry(0.8,0.7,0.8),M(0xd8242a),0,0,0);add(new THREE.BoxGeometry(0.84,0.74,0.16),M(0xffd23f),0,0,0);add(new THREE.BoxGeometry(0.16,0.74,0.84),M(0xffd23f),0,0,0);add(new THREE.TorusGeometry(0.14,0.05,6,10),G(0xffd23f),0,0.44,0);}
+  else if(kind==='heart'){add(new THREE.SphereGeometry(0.28,10,8),M(0xff2a5a),-0.18,0.12,0);add(new THREE.SphereGeometry(0.28,10,8),M(0xff2a5a),0.18,0.12,0);add(new THREE.ConeGeometry(0.4,0.55,10),M(0xff2a5a),0,-0.2,0,Math.PI);}
+  else if(kind==='flower'){add(new THREE.SphereGeometry(0.16,8,6),G(0xffe14d),0,0,0);for(let k=0;k<6;k++){const t=k/6*6.283;add(new THREE.SphereGeometry(0.17,8,6),M(col),Math.cos(t)*0.3,Math.sin(t)*0.3,0);}}
+  else if(kind==='star')add(new THREE.OctahedronGeometry(0.45,0),G(0xffe68a),0,0,0).scale.set(1,1.2,0.5);
+  else if(kind==='shell'){const s=add(new THREE.SphereGeometry(0.42,12,8,0,6.283,0,1.6),M(0xffc8b0),0,-0.1,0);s.scale.set(1,0.6,1);add(new THREE.SphereGeometry(0.1,8,6),G(0xffffff),0,0.05,0);}
+  else if(kind==='sun'){add(new THREE.SphereGeometry(0.3,12,8),G(0xffd23f),0,0,0);for(let k=0;k<8;k++){const t=k/8*6.283;add(new THREE.ConeGeometry(0.08,0.24,5),G(0xff9a2e),Math.cos(t)*0.42,Math.sin(t)*0.42,0,0,0,t-Math.PI/2);}}
+  else if(kind==='apple'){add(new THREE.SphereGeometry(0.34,12,10),M(0xd8242a),0,0,0);add(new THREE.CylinderGeometry(0.03,0.03,0.18,5),M(0x5a3a1a),0,0.38,0);add(new THREE.BoxGeometry(0.2,0.03,0.1),M(0x4be37f),0.1,0.42,0,0,0,0.4);}
+  else if(kind==='pumpkin'){add(new THREE.SphereGeometry(0.4,12,8),M(0xff7a1a),0,0,0).scale.y=0.8;const E=G(0xffe23a);add(new THREE.BoxGeometry(0.1,0.1,0.04),E,-0.13,0.06,-0.37);add(new THREE.BoxGeometry(0.1,0.1,0.04),E,0.13,0.06,-0.37);add(new THREE.BoxGeometry(0.28,0.06,0.04),E,0,-0.1,-0.37);add(new THREE.CylinderGeometry(0.05,0.06,0.16,6),M(0x3a7a2a),0,0.38,0);}
+  else if(kind==='orb'){add(new THREE.SphereGeometry(0.3,12,10),G(0xd0ff6a),0,0,0);add(new THREE.SphereGeometry(0.42,12,10),new THREE.MeshBasicMaterial({color:0x9aff3a,transparent:true,opacity:0.3,depthWrite:false}),0,0,0);}
+  else{for(let k=0;k<3;k++)add(new THREE.BoxGeometry(0.9,0.09,0.09),G(0xdff4ff),0,0,0,0,0,k*Math.PI/3);add(new THREE.OctahedronGeometry(0.14,0),G(0xffffff),0,0,0);}
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.3,14,8,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.32,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=7;g.add(beam);
+  return g;}
+function clearEvItems(){for(const it of evItems)scene.remove(it.mesh);evItems.length=0;}
+function spawnEvItems(){clearEvItems();const e=currentEvent();if(!e||MODE!=='br')return;
+  const spots=[];for(const p of POIS)for(let k=0;k<2;k++)spots.push({x:p.x+rnd(-p.r,p.r)*0.8,z:p.z+rnd(-p.r,p.r)*0.8});for(let k=0;k<22;k++)spots.push(randomLand());
+  for(const s of spots){const y=terrainH(s.x,s.z);if(y<0.5)continue;const mesh=evItemMesh(e.item,e.c);mesh.position.set(s.x,y+1.1,s.z);scene.add(mesh);evItems.push({x:s.x,z:s.z,y:y+1.1,mesh,t:Math.random()*6});}}
+function updateEvItems(dt){if(!evItems.length)return;
+  for(let i=evItems.length-1;i>=0;i--){const it=evItems[i];it.t+=dt;it.mesh.children.forEach((c,k)=>{if(k<it.mesh.children.length-1)c.parent.rotation.y=it.t*1.2;});it.mesh.position.y=it.y+Math.sin(it.t*2)*0.15;
+    for(const v of views){const f=v.f;if(!f||!f.alive||f.down||f.state==='bus')continue;if(Math.abs(f.pos.x-it.x)<2.2&&Math.abs(f.pos.z-it.z)<2.2&&Math.abs(f.pos.y+1-it.y)<3){
+      scene.remove(it.mesh);evItems.splice(i,1);if(v.i===0)MSTAT.evItems=(MSTAT.evItems||0)+1;
+      const r=Math.random();let what;if(r<0.3){f.shields=(f.shields||0)+1;what='+1 štít';}else if(r<0.55){f.meds=(f.meds||0)+1;what='+1 lékárnička';}else if(r<0.8){f.mats=(f.mats||0)+40;what='+40 materiálu';}else{f.hp=Math.min(100,f.hp+25);what='+25 zdraví';}
+      const e=currentEvent();announceView(v,'Eventový předmět!',`+3 body eventu · ${what}`);sfxAt('chest',f.pos,0.7);
+      for(let k=0;k<14;k++)spawnParticle(it.x,it.y,it.z,rnd(-3,3),rnd(2,6),rnd(-3,3),e?e.c:0xffd23f,0.8,0.25);break;}}}}
+function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');if(!e){el.hidden=true;return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
+  const col='#'+new THREE.Color(e.c).getHexString();el.style.setProperty('--evc',col);const max=EV_TIERS[EV_TIERS.length-1].p;
+  el.innerHTML=`<div class="evHead"><span class="evTag">EVENT · ${MONTHS_CS[e.m]} ${e.y}</span><b>${esc(e.name)}</b><span class="evLeft">končí za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
+  <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
+  <div class="evTrack"><div class="evBar"><i style="width:${Math.min(100,st.pts/max*100)}%"></i></div><span class="evPts"><b>${st.pts}</b> / ${max} bodů eventu</span></div>
+  <div class="evTiers">${EV_TIERS.map((t,i)=>{const r=tierReward(e,t);return `<button class="evTier${st.tiers[i]?' got':''}" data-i="${i}"><span class="evIc">${EV_ICON[t.k]}</span><b>${esc(r?r.name:t.t)}</b><span>${st.tiers[i]?'✅ Získáno':t.p+' bodů'}</span></button>`;}).join('')}</div>
+  <div class="evChal">${e.chal.map((c,i)=>`<span class="${st.done[i]?'done':''}">${st.done[i]?'✅':'⭐'} ${esc(c.t)} <em>${st.p[i]}/${c.n}</em></span>`).join('')}</div>
+  <div class="evDesc">Body eventu dostaneš za každý zápas, vyřazení, umístění, za sebrané <b>${esc(e.itemN)}</b> (svítí na ostrově v Battle royale) a 30 za každou eventovou výzvu. · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
+  $('evCalBtn').addEventListener('click',openEvCal);
+  for(const b of el.querySelectorAll('.evTier'))b.addEventListener('click',()=>{const t=EV_TIERS[+b.dataset.i];const r=tierReward(e,t);if(!r)return;openLocker(r.kind||'skin',r.id);});}
+function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.owned||[];let html='',yr=null;const now0=new Date();
+  for(const e of EVENTS){if(e.y!==yr){if(yr!==null)html+='</div>';yr=e.y;html+=`<h3 class="evYear">${yr}</h3><div class="evGrid">`;}
+    const now=cur&&cur.id===e.id;const past=new Date(e.y,e.m+1,1)<=now0;const col='#'+new THREE.Color(e.c).getHexString();const n=[e.title,e.pick,e.glider,e.skin,e.glow].filter(r=>owned.includes(r.id)).length;
+    html+=`<div class="evCell${now?' now':''}${past?' past':''}" style="border-left:4px solid ${col}"><span class="evM">${MONTHS_CS[e.m]}</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b></span><span>+ ${esc(e.pick.name.replace(' '+e.y,''))}, ${esc(e.glider.name.replace(' '+e.y,''))}, titul</span>${n?`<span style="color:var(--hp)">Získáno ${n}/5 odměn</span>`:''}${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
+  $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
+  const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
+$('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
 PROG.load();PROG.ui();
-window.__onAcct=()=>{PROG.load();PROG.ui();if(typeof renderEventBanner==='function'&&window.__evReady)renderEventBanner();};
+window.__onAcct=()=>{PROG.load();PROG.ui();if(window.__evReady)renderEventBanner();};
 // equip a skin on a fighter; team modes keep the team colour on the suit so teams stay recognisable
 function skinFor(skin,teamCol){if(!skin)return null;if(teamCol==null)return skin;return Object.assign({},skin,{suit:teamCol,pants:null,light:null,glow:false});}
 function dressFighter(f,skin,teamCol){const old=f.mesh;const vis=old.visible;scene.remove(old);f.mesh=makeCharacter(teamCol!=null?teamCol:f.color,skinFor(skin,teamCol));f.mesh.visible=vis;f.mesh.position.copy(old.position);scene.add(f.mesh);}
-// ---- locker UI with a small 3D preview ----
-const LOCK={r:null,scene:null,cam:null,ch:null,raf:0,sel:null};
-function lockerPreview(skin){
+// ---- locker: tabs for skins, pickaxes, gliders and titles, with a 3D preview ----
+const LOCK={r:null,scene:null,cam:null,ch:null,raf:0,sel:null,tab:'skin'};
+const TAB_N={skin:'Skiny',pick:'Krumpáče',glider:'Kluzáky',title:'Tituly'};
+function lockerPreview(look,showGlider){
   if(!LOCK.r){try{LOCK.r=new THREE.WebGLRenderer({canvas:$('skinCv'),antialias:true,alpha:true});}catch(e){return;}
     LOCK.scene=new THREE.Scene();LOCK.scene.add(new THREE.HemisphereLight(0xffffff,0x5a4a8a,0.9));const d=new THREE.DirectionalLight(0xffffff,0.8);d.position.set(2,4,-3);LOCK.scene.add(d);
-    LOCK.cam=new THREE.PerspectiveCamera(32,552/680,0.1,50);LOCK.cam.position.set(0,1.5,-5.4);LOCK.cam.lookAt(0,1.25,0);}
-  if(LOCK.ch)LOCK.scene.remove(LOCK.ch);LOCK.ch=makeCharacter(skin.suit,skin);LOCK.ch.userData.pickG.visible=true;LOCK.scene.add(LOCK.ch);
+    LOCK.cam=new THREE.PerspectiveCamera(32,552/680,0.1,50);}
+  if(showGlider){LOCK.cam.position.set(0,3.4,-8.6);LOCK.cam.lookAt(0,1.9,0);}else{LOCK.cam.position.set(0,1.5,-5.4);LOCK.cam.lookAt(0,1.25,0);}
+  if(LOCK.ch)LOCK.scene.remove(LOCK.ch);LOCK.ch=makeCharacter(look.suit,look);LOCK.ch.userData.pickG.visible=!showGlider;LOCK.ch.userData.glider.visible=!!showGlider;LOCK.scene.add(LOCK.ch);
 }
 function lockerLoop(){if($('locker').hidden){LOCK.raf=0;return;}if(LOCK.ch&&LOCK.r){LOCK.ch.rotation.y+=0.012;LOCK.ch.position.y=Math.sin(performance.now()/600)*0.03;LOCK.r.render(LOCK.scene,LOCK.cam);}LOCK.raf=requestAnimationFrame(lockerLoop);}
+function cosLabel(s){if(s.ev)return 'Event: '+s.evName;return 'Úroveň '+(s.lvl||1);}
 function renderLocker(){
-  const P=PROG.data,cur=PROG.skin();const sel=ALL_SKINS().find(s=>s.id===LOCK.sel)||cur;
+  const P=PROG.data,tab=LOCK.tab,ce=currentEvent();const eq=PROG.equipped(tab);
+  const list=COS(tab).filter(s=>!s.ev||P.owned.includes(s.id)||(ce&&s.ev===ce));
+  const sel=list.find(s=>s.id===LOCK.sel)||list.find(s=>s.id===eq)||list[0];
   const hex=c=>'#'+new THREE.Color(c).getHexString();
-  const ce=currentEvent();const list=SKINS.concat(EVENTS.map(e=>e.skin).filter(s=>(P.owned||[]).includes(s.id)||(ce&&ce.skin.id===s.id)));
-  $('skinGrid').innerHTML=list.map(s=>{const lock=!PROG.has(s);const R=RARITY_N[s.r];const cols=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff];
-    return `<button class="skin${s.id===cur.id?' on':''}${lock?' locked':''}" data-id="${s.id}"><span class="rar" style="background:${s.ev?'#ff9a2e':R[1]}">${s.ev?'Event':R[0]}</span><span>${esc(s.name)}</span><span class="sw">${cols.map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span><span class="lv">${lock?(s.ev?'🔒 Event: '+esc(s.evName):'🔒 Úroveň '+s.lvl):(s.id===cur.id?'✔ Oblečeno':'Odemčeno · klikni')}</span></button>`;}).join('');
-  for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{LOCK.sel=b.dataset.id;if(PROG.setSkin(b.dataset.id))sfxUI();renderLocker();});
-  $('skinName').textContent=sel.name;$('skinInfo').textContent=!PROG.has(sel)?(sel.ev?`Odměna za event ${sel.evName}`:`Odemkne se na úrovni ${sel.lvl} (${RARITY_N[sel.r][0]})`):(sel.id===cur.id?`${sel.ev?'Eventový skin':RARITY_N[sel.r][0]} · máš ho oblečený`:`${sel.ev?'Eventový skin':RARITY_N[sel.r][0]} · odemčeno`);
-  lockerPreview(sel);
+  $('lockTabs').innerHTML=Object.keys(TAB_N).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_N[k]} <small>${COS(k).filter(s=>PROG.has(s)).length}</small></button>`).join('');
+  for(const b of $('lockTabs').querySelectorAll('button'))b.addEventListener('click',()=>{LOCK.tab=b.dataset.t;LOCK.sel=null;renderLocker();});
+  $('skinGrid').innerHTML=list.map(s=>{const lock=!PROG.has(s);const on=s.id===eq;let badge,bcol,sw='';
+    if(tab==='skin'){const R=RARITY_N[s.r||0];badge=s.ev?(s.glow?'Event ✨':'Event'):R[0];bcol=s.ev?'#ff9a2e':R[1];sw=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff].map(c=>`<i style="background:${hex(c)}"></i>`).join('');}
+    else if(tab==='pick'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.h,s.d.t,s.d.tip].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#7a4d2a"></i><i style="background:#b5bdc7"></i><i style="background:#ffd23f"></i>';}
+    else if(tab==='glider'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.c,s.d.e].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#ff7a1a"></i><i style="background:#ffc8a0"></i>';}
+    else{badge=s.ev?'Event':'Titul';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.id?`<em class="tt">„${esc(s.name)}“</em>`:'';}
+    return `<button class="skin${on?' on':''}${lock?' locked':''}${sel&&sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${bcol}">${badge}</span><span>${esc(s.name)}</span><span class="sw">${sw}</span><span class="lv">${lock?'🔒 '+esc(cosLabel(s))+(s.ev?' · '+EV_TIERS[s.tier].p+' bodů':''):(on?'✔ Používáš':'Odemčeno · klikni')}</span></button>`;}).join('');
+  for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{LOCK.sel=b.dataset.id;if(PROG.equip(tab,b.dataset.id))sfxUI();renderLocker();});
+  const look=PROG.look();
+  if(tab==='skin')Object.assign(look,sel,{pick:look.pick,glider:look.glider});else if(tab==='pick')look.pick=sel.d;else if(tab==='glider')look.glider=sel.d;
+  $('skinName').textContent=sel.name;
+  $('skinInfo').textContent=!PROG.has(sel)?(sel.ev?`Odměna eventu ${sel.evName} za ${EV_TIERS[sel.tier].p} bodů`:`Odemkne se na úrovni ${sel.lvl}`):(sel.id===eq?'Používáš':'Odemčeno – klikni a použij');
+  if(tab==='title')$('skinInfo').textContent+=sel.id?' · titul se ukazuje u tvého jména':'';
+  lockerPreview(look,tab==='glider');
   const D=PROG.daily;$('chalList').innerHTML=D.list.map(c=>{const d=CHAL_POOL.find(x=>x.id===c.id);const pr=d.k==='surv'?`${Math.floor(c.p/60)} / ${d.n/60} min`:`${c.p} / ${d.n}`;
     return `<div class="${c.done?'done':''}">${c.done?'✅':'⭐'} ${esc(d.t)}<em>${c.done?'Splněno':pr} · 250 XP</em></div>`;}).join('');
   PROG.ui();
 }
 function sfxUI(){try{sfxAt('pickup',null,0.4);}catch(e){}}
-$('lockerBtn').addEventListener('click',()=>{LOCK.sel=null;$('locker').hidden=false;renderLocker();if(!LOCK.raf)lockerLoop();});
-$('lockerClose').addEventListener('click',()=>{$('locker').hidden=true;});
+function openLocker(tab,sel){LOCK.tab=tab||'skin';LOCK.sel=sel||null;$('locker').hidden=false;renderLocker();if(!LOCK.raf)lockerLoop();}
+$('lockerBtn').addEventListener('click',()=>openLocker('skin'));
+$('lockerClose').addEventListener('click',()=>{$('locker').hidden=true;renderEventBanner();});
 function showXP(res){
   const el=$('endXp');if(!res){el.hidden=true;return;}
-  el.innerHTML=`<div class="row2"><b>Získané zkušenosti</b><b style="color:var(--accent)">+${res.gained} XP</b></div>`+res.lines.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
-    (res.ups.length?`<div class="up">NOVÁ ÚROVEŇ ${res.ups[res.ups.length-1]}!</div>`:'')+res.unlocked.map(s=>`<div class="up" style="color:${RARITY_N[s.r][1]}">Odemčen skin: ${esc(s.name)} – oblékneš ho v Šatně</div>`).join('')+
-    `<div class="lvlBox"><span class="lvlNum">Úroveň ${PROG.data.lvl}</span><span class="xpBar"><i style="width:${PROG.data.lvl>=MAX_LVL?100:Math.round(PROG.data.xp/xpNeed(PROG.data.lvl)*100)}%"></i></span><span class="xpTxt">${PROG.data.xp} / ${xpNeed(PROG.data.lvl)} XP</span></div>`;
-  el.hidden=false;
+  const K={skin:'skin',pick:'krumpáč',glider:'kluzák',title:'titul'};
+  let h=`<div class="row2"><b>Získané zkušenosti</b><b style="color:var(--accent)">+${res.gained} XP</b></div>`+res.lines.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
+    (res.ups.length?`<div class="up">NOVÁ ÚROVEŇ ${res.ups[res.ups.length-1]}!</div>`:'')+res.unlocked.map(s=>`<div class="up">Odemčeno (${K[s.kind||'skin']}): ${esc(s.name)}</div>`).join('');
+  if(res.ev){const E=res.ev;h+=`<div class="row2" style="margin-top:6px"><b>Body eventu</b><b style="color:#ff9a2e">+${E.ep} (celkem ${E.pts})</b></div>`+E.epl.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
+    E.got.map(r=>`<div class="up" style="color:#ff9a2e">ODMĚNA EVENTU: ${esc(r.name)}${r.kind&&r.kind!=='xp'?' – najdeš ji v Šatně':''}</div>`).join('');}
+  h+=`<div class="lvlBox"><span class="lvlNum">Úroveň ${PROG.data.lvl}</span><span class="xpBar"><i style="width:${PROG.data.lvl>=MAX_LVL?100:Math.round(PROG.data.xp/xpNeed(PROG.data.lvl)*100)}%"></i></span><span class="xpTxt">${PROG.data.xp} / ${xpNeed(PROG.data.lvl)} XP</span></div>`;
+  el.innerHTML=h;el.hidden=false;
 }
-
-// ================= monthly events: 60 months from December 2026 to November 2031 =================
-// each calendar month has its theme; each of the 5 seasons (years) gives it a different reward skin, bonus and harder challenges
-const EV_START=[2026,11];// year, month index (0 = January)
-const EV_THEMES=[
-  {n:'Ledový festival',d:'Ostrov zamrzl a všude padá sníh.',map:'winter',acc:['crown','cape'],skins:[['Ledový strážce',0x9ad8ff],['Sněžný princ',0xe8f6ff],['Mrazivý vlk',0x6a9ac8],['Krystalová paní',0x5ff2ff],['Polární lovec',0xf2f2ff]]},
-  {n:'Srdcový týden',d:'Růžové louky a cukrové stromy.',map:'candy',acc:['halo','wings'],skins:[['Amor',0xff6a9a],['Srdcový rytíř',0xe0244a],['Růžová víla',0xffa8cf],['Čokoládový posel',0x7a4a2a],['Sladký zloděj',0xff4d8a]]},
-  {n:'Jarní tání',d:'Sníh roztál, louky se zelenají.',map:'classic',acc:['antenna'],skins:[['Pupen',0x7ad04a],['Jarní skřítek',0x4be37f],['Zahradník',0x5a9a3a],['Motýlí lovec',0xb8e04a],['Dešťový posel',0x4a8ad8]]},
-  {n:'Aprílový chaos',d:'Nic není, jak má být. Toxický ostrov a rychlé nohy.',map:'toxic',acc:['mohawk','uni'],skins:[['Šašek',0xffd23f],['Pruhovaný klaun',0xff6b3d],['Bláznivý vědec',0x9aff3a],['Kostkový chaos',0xb85cff],['Pan Naopak',0x2fd3c7]]},
-  {n:'Rozkvetlý ostrov',d:'Všechno kvete, truhly jsou plné.',map:'classic',acc:['ears'],skins:[['Včelka',0xffc81a],['Květinový duch',0xff8ac8],['Lesní srnka',0xc8884a],['Levandule',0xa88ad8],['Zahradní čáp',0xf2f2f2]]},
-  {n:'Letní pláž',d:'Horký písek a tyrkysové moře.',map:'desert',acc:['tophat'],skins:[['Plavčík',0xff4d4d],['Surfař',0x2fb8c8],['Krabí král',0xe8541a],['Mořská panna',0x2fd3a7],['Kapitán z pláže',0xf2e8c8]]},
-  {n:'Prázdninová vedra',d:'Je takové horko, že se běhá lehčeji.',map:'desert',acc:['flame'],skins:[['Žhavý',0xff7a1a],['Pouštní jezdec',0xd8a85a],['Slunečník',0xffd23f],['Ohnivý tanečník',0xe0241a],['Fata morgána',0xffb07a]]},
-  {n:'Meteorický roj',d:'Noční obloha plná hvězd, gravitace je slabší.',map:'night',acc:['antenna','halo'],skins:[['Hvězdář',0x3a4ad8],['Meteor',0xff8a3a],['Kometa',0x8ad8ff],['Mimozemšťan',0x7aff5a],['Galaktický pilot',0x8a4dff]]},
-  {n:'Podzimní sklizeň',d:'Padající listí a oranžové stromy.',map:'autumn',acc:['tophat','cape'],skins:[['Strašák',0xc8a050],['Dýňový farmář',0xe8781a],['Jablíčkář',0xc81a2a],['Houbař',0x8a5a3a],['Vítr v korunách',0xe0a03a]]},
-  {n:'Strašidelný ostrov',d:'Tma, mlha a strašidla. Vyšší šance na vzácné zbraně.',map:'night',acc:['horns','cape'],skins:[['Upírek',0x2a1a2a],['Kostlivec',0xe8e8e0],['Dýňová hlava',0xff7a1a],['Čarodějnice',0x5a2a8a],['Hřbitovní duch',0x9ab8b0]]},
-  {n:'Mlžné bažiny',d:'Hustá mlha a zelený sliz.',map:'toxic',acc:['ears','antenna'],skins:[['Žabák',0x4a9a3a],['Bažinná čarodějka',0x3a6a4a],['Mlžný přízrak',0xb8c8c0],['Vodník',0x2a8a6a],['Bludička',0xd0ff6a]]},
-  {n:'Zimní svátky',d:'Sníh, dárky a dvojnásobné XP.',map:'winter',acc:['tophat','cape'],skins:[['Sněhulák',0xf8f8ff],['Dárkový posel',0xd8242a],['Perníček',0xb8743a],['Sobí jezdec',0x8a5a3a],['Zimní kouzelník',0x2a5ad8]]},
-];
-const EV_MODS={xp2:{t:'Dvojnásobné XP',set(){}},loot:{t:'Lepší zbraně v truhlách',set(){EV_LOOT=0.15;}},speed:{t:'Rychlejší běh (+20 %)',set(){EV_SPEED=1.2;}},grav:{t:'Nízká gravitace – skáčeš výš',set(){EV_GRAV=0.55;}}};
-const EV_MOD_ORDER=['xp2','loot','speed','grav'];
-const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};// a few themes always have the bonus their story promises
-const EVENTS=[];
-for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=EV_THEMES[m];const sk=T.skins[v];
-  const mod=EV_FIXED[m]||EV_MOD_ORDER[(m+v)%4];const k=1+v*0.25;
-  const sc=new THREE.Color(sk[1]);const light=sc.clone().lerp(new THREE.Color(0xffffff),0.55).getHex(),pants=sc.clone().multiplyScalar(0.5).getHex();
-  EVENTS.push({id:`ev${y}-${m+1}`,y,m,v,i,name:T.n+' '+y,theme:T.n,desc:T.d,map:T.map,mod,
-    skin:{id:`evs${y}-${m+1}`,name:sk[0],ev:true,r:4,lvl:0,suit:sk[1],pants,light,visor:(v%2?0xffd23f:0x7ff3ff),acc:T.acc,accCol:light,glow:v>=3,evName:T.n+' '+y},
-    chal:[{t:`Vyřaď ${Math.round(15*k)} soupeřů`,k:'kills',n:Math.round(15*k)},{t:`Odehraj ${Math.round(6*k)} zápasů`,k:'games',n:Math.round(6*k)},
-      (m%3===0?{t:`Otevři ${Math.round(25*k)} truhel`,k:'chests',n:Math.round(25*k)}:m%3===1?{t:`Postav ${Math.round(120*k)} dílů`,k:'builds',n:Math.round(120*k)}:{t:`Dostaň se ${Math.round(3*k)}× do top 10`,k:'top10',n:Math.round(3*k)})]});}
-const MONTHS_CS=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
-function currentEvent(){const d=new Date();return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
-function eventDaysLeft(){const d=new Date();const end=new Date(d.getFullYear(),d.getMonth()+1,1);return Math.ceil((end-d)/864e5);}
-function applyEventMods(){EV_GRAV=1;EV_SPEED=1;EV_LOOT=0;const e=currentEvent();if(e)EV_MODS[e.mod].set();return e;}
-const ALL_SKINS=()=>SKINS.concat(EVENTS.map(e=>e.skin));
-function evProgress(){const P=PROG.data,e=currentEvent();if(!e)return null;P.evp=P.evp||{};if(!P.evp[e.id])P.evp[e.id]={p:[0,0,0],done:[false,false,false],won:false};return P.evp[e.id];}
-function awardEvent(ev,lines){const e=currentEvent();if(!e)return;const st=evProgress();
-  e.chal.forEach((c,i)=>{if(st.done[i])return;st.p[i]=Math.min(c.n,st.p[i]+(ev[c.k]||0));if(st.p[i]>=c.n){st.done[i]=true;lines.push(['Eventová výzva: '+c.t,400]);}});
-  if(!st.won&&st.done.every(Boolean)){st.won=true;const P=PROG.data;P.owned=P.owned||[];if(!P.owned.includes(e.skin.id))P.owned.push(e.skin.id);lines.push(['Event dokončen: '+e.name,1000]);lines.evSkin=e.skin;}}
-function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');if(!e){el.hidden=true;return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
-  el.innerHTML=`<div class="evHead"><span class="evTag">EVENT · ${MONTHS_CS[e.m]} ${e.y}</span><b>${esc(e.name)}</b><span class="evLeft">končí za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
-  <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
-  <div class="evChal">${e.chal.map((c,i)=>`<span class="${st.done[i]?'done':''}">${st.done[i]?'✅':'⭐'} ${esc(c.t)} <em>${st.p[i]}/${c.n}</em></span>`).join('')}</div>
-  <div class="evDesc">Odměna za všechny 3 výzvy: skin <b style="color:#ffb02e">${esc(e.skin.name)}</b> + 1000 XP${st.won?' – <b style="color:var(--hp)">ZÍSKÁNO!</b>':''} · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
-  $('evCalBtn').addEventListener('click',openEvCal);}
-function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.owned||[];let html='',yr=null;const now0=new Date();
-  for(const e of EVENTS){if(e.y!==yr){if(yr!==null)html+='</div>';yr=e.y;html+=`<h3 class="evYear">${yr}</h3><div class="evGrid">`;}
-    const now=cur&&cur.id===e.id;const past=new Date(e.y,e.m+1,1)<=now0;
-    html+=`<div class="evCell${now?' now':''}${past?' past':''}"><span class="evM">${MONTHS_CS[e.m]}</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b>${owned.includes(e.skin.id)?' ✅':''}</span>${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
-  $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
-  const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
-$('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
 renderEventBanner();window.__evReady=true;
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
@@ -3950,7 +4108,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},PROG,SKINS,dressFighter,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
