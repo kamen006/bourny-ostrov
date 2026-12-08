@@ -187,7 +187,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .xpBar{flex:1;min-width:120px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
 .xpBar i{display:block;height:100%;background:linear-gradient(90deg,#8a4dff,#ffd23f);border-radius:6px}
 .xpTxt{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-#locker{background:rgba(8,5,20,.94)!important;z-index:21}
+#locker{background:rgba(8,5,20,.985)!important;z-index:21}
 #locker .card{max-width:1080px}
 .lockWrap{display:grid;grid-template-columns:300px 1fr;gap:16px}
 @media (max-width:760px){.lockWrap{grid-template-columns:1fr}}
@@ -1033,9 +1033,9 @@ function updateFlashes(dt){for(const f of flashes)if(f.life>0){f.life-=dt;if(f.l
 // ================= characters =================
 const BOT_NAMES=['Knedlík42','TurboDěda','Vodník_X','RychlýŠnek','PanRohlík','KrtekPro','Bramborák','ZelíMaster','HustejJarda','Babička99','Ledňáček','Kaktus','Pepík_FPS','Dráček','Hruška','ŠpekáčekCZ','BobrBohouš','Lucerna','Vosa','Kominík','Žížala','Rarach','Medvídek','Sýkora','Plechovka','PálaváPaprika','Houbař','Klobouk','Čmelák','Myšák'];
 const SUIT_COLS=[0x3fa2ff,0xe0447a,0x4be37f,0xb85cff,0xff6b3d,0x2fd3c7,0xf2f2f2,0xffd23f,0x8a6bff,0xe85d9a,0x58c25a,0x5a7bff,0xc7883a,0xff4d6d];
-const bgeo={leg:new THREE.BoxGeometry(0.25,0.62,0.28),boot:new THREE.BoxGeometry(0.29,0.26,0.4),torso:new THREE.BoxGeometry(0.66,0.74,0.4),chest:new THREE.BoxGeometry(0.5,0.34,0.06),belt:new THREE.BoxGeometry(0.7,0.13,0.44),buckle:new THREE.BoxGeometry(0.14,0.1,0.04),pouch:new THREE.BoxGeometry(0.14,0.16,0.12),
-  head:new THREE.BoxGeometry(0.5,0.5,0.5),visor:new THREE.BoxGeometry(0.44,0.17,0.06),visorS:new THREE.BoxGeometry(0.06,0.14,0.3),crest:new THREE.BoxGeometry(0.08,0.12,0.42),neck:new THREE.BoxGeometry(0.24,0.1,0.24),
-  pack:new THREE.BoxGeometry(0.5,0.56,0.24),packS:new THREE.BoxGeometry(0.52,0.08,0.26),pad:new THREE.BoxGeometry(0.28,0.14,0.3),arm:new THREE.BoxGeometry(0.19,0.56,0.21),glove:new THREE.BoxGeometry(0.21,0.17,0.23),
+const bgeo={leg:roundBox(0.25,0.62,0.28,0.09),boot:roundBox(0.29,0.26,0.4,0.09),torso:roundBox(0.66,0.74,0.4,0.15),chest:roundBox(0.5,0.34,0.06,0.025),belt:roundBox(0.7,0.13,0.44,0.05),buckle:new THREE.BoxGeometry(0.14,0.1,0.04),pouch:roundBox(0.14,0.16,0.12,0.04),
+  head:roundBox(0.5,0.5,0.5,0.17),visor:roundBox(0.44,0.17,0.06,0.025),visorS:roundBox(0.06,0.14,0.3,0.025),crest:roundBox(0.08,0.12,0.42,0.035),neck:new THREE.CylinderGeometry(0.12,0.13,0.1,12),
+  pack:roundBox(0.5,0.56,0.24,0.1),packS:roundBox(0.52,0.08,0.26,0.035),pad:roundBox(0.28,0.14,0.3,0.06),arm:roundBox(0.19,0.56,0.21,0.08),glove:roundBox(0.21,0.17,0.23,0.08),
   pickH:new THREE.BoxGeometry(0.07,0.8,0.07),pickT:new THREE.BoxGeometry(0.75,0.1,0.12),pickTip:new THREE.BoxGeometry(0.16,0.09,0.1),wing:new THREE.BoxGeometry(3.4,0.08,1.3),wingE:new THREE.BoxGeometry(3.5,0.1,0.12),strut:new THREE.BoxGeometry(0.04,2,0.04)};
 const darkMat=new THREE.MeshLambertMaterial({color:0x2a2633});
 const VISOR0=new THREE.MeshLambertMaterial({color:0x7ff3ff,emissive:0x2fa8c0}),visorMat=VISOR0;
@@ -1103,6 +1103,80 @@ function addAccessories(g,list,col,suitCol){
     else if(a==='jetpack'){const J=accMat(0x9aa3b3);add(accGeo.jet,J,-0.13,1.3,0.5);add(accGeo.jet,J,0.13,1.3,0.5);const F=accMat(0xff8a1a,true);add(accGeo.jetF,F,-0.13,0.95,0.5,Math.PI);add(accGeo.jetF,F,0.13,0.95,0.5,Math.PI);}
   }
 }
+// ---- rounded boxes: the body parts get soft edges instead of sharp blocks ----
+function roundBox(w,h,d,r){const g=new THREE.BoxGeometry(w,h,d,4,4,4);const p=g.attributes.position,n=g.attributes.normal;const hw=w/2,hh=h/2,hd=d/2;r=Math.min(r,hw*0.95,hh*0.95,hd*0.95);
+  const ix=hw-r,iy=hh-r,iz=hd-r;const v=new V3(),c=new V3(),m=(a,h2,i)=>{const s=Math.sign(a),q=Math.abs(a);return s*(q>h2-1e-4?h2:q>1e-4?i:0);};
+  for(let k=0;k<p.count;k++){v.set(m(p.getX(k),hw,ix),m(p.getY(k),hh,iy),m(p.getZ(k),hd,iz));c.set(clamp(v.x,-ix,ix),clamp(v.y,-iy,iy),clamp(v.z,-iz,iz));
+    const dx=v.x-c.x,dy=v.y-c.y,dz=v.z-c.z;const L=Math.hypot(dx,dy,dz)||1;p.setXYZ(k,c.x+dx/L*r,c.y+dy/L*r,c.z+dz/L*r);n.setXYZ(k,dx/L,dy/L,dz/L);}
+  return g;}
+// ---- shaped pickaxes and gliders: real-looking objects built from round primitives ----
+const shGeo={};const SG=(k,f)=>shGeo[k]||(shGeo[k]=f());
+const dsMat={};const DS=(c,gl)=>{const k=c+(gl?'g':'');return dsMat[k]||(dsMat[k]=gl?new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));};
+function shBuilder(g){const A=(geo,mat,x,y,z,rx,ry,rz,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);if(sx!=null)m.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);m.castShadow=true;g.add(m);return m;};
+  return{A,S:r=>SG('s'+r,()=>new THREE.SphereGeometry(r,14,10)),C:(a,b,h,n)=>SG('c'+a+'_'+b+'_'+h+'_'+(n||12),()=>new THREE.CylinderGeometry(a,b,h,n||12)),K:(r,h,n)=>SG('k'+r+'_'+h+'_'+(n||12),()=>new THREE.ConeGeometry(r,h,n||12)),
+    T:(R,t,arc)=>SG('t'+R+'_'+t+'_'+arc,()=>new THREE.TorusGeometry(R,t,8,24,arc||6.283)),B:(w,h,d,r)=>SG('b'+w+'_'+h+'_'+d+'_'+r,()=>roundBox(w,h,d,r)),
+    D:(r,a,arc)=>SG('d'+r+'_'+a+'_'+arc,()=>new THREE.CylinderGeometry(r,r,0.04,20,1,false,a,arc))};}
+function buildPick(g,P){const {A,S,C,K,T,B,D}=shBuilder(g);const h=P?P.h:0x7a4d2a,t=P?P.t:0xb5bdc7,x=P?P.tip:0xffd23f,gl=P&&P.glow;const M=c=>accMat(c,false),G=c=>accMat(c,gl);
+  const stick=(c,len)=>A(C(0.042,0.05,len||0.86),M(c),0,-0.3,0);
+  switch(P&&P.shape){
+  case 'fish':stick(h);A(S(0.2),G(t),0,-0.78,0,0,0,0,2,1,0.6);A(K(0.15,0.24,4),G(x),0.48,-0.78,0,0,0,Math.PI/2,1,1,0.4);A(S(0.035),M(0x111111),-0.25,-0.72,0.09);A(K(0.06,0.15),G(x),-0.02,-0.6,0,0,0,0,1,1,0.3);break;
+  case 'sword':A(C(0.04,0.04,0.3),M(h),0,0.0,0);A(S(0.06),G(x),0,0.17,0);A(B(0.36,0.07,0.09,0.03),G(x),0,-0.17,0);A(B(0.1,0.85,0.03,0.012),G(t),0,-0.62,0);A(K(0.05,0.14,4),G(t),0,-1.11,0,Math.PI,0,0,1,1,0.3);break;
+  case 'guitar':A(C(0.035,0.035,0.7),M(h),0,-0.2,0);A(B(0.1,0.16,0.04,0.02),M(h),0,0.2,0);A(S(0.2),G(t),0,-0.66,0,0,0,0,1,1,0.4);A(S(0.25),G(t),0,-0.95,0,0,0,0,1,1,0.4);A(T(0.07,0.015),M(0x1a1a1a),0,-0.72,0.1);A(B(0.16,0.04,0.03,0.01),M(x),0,-1.0,0.1);break;
+  case 'umbrella':stick(h,0.9);A(T(0.09,0.025,Math.PI),M(h),0.09,0.15,0,0,0,0);A(K(0.13,0.75,8),G(t),0,-0.95,0,Math.PI);A(S(0.03),M(x),0,-1.34,0);A(T(0.1,0.015),G(x),0,-0.66,0,Math.PI/2);break;
+  case 'bone':A(C(0.06,0.06,0.9),M(0xf2ecd8),0,-0.3,0);for(const y of [0.15,-0.75])for(const s of [-1,1])A(S(0.08),M(0xf2ecd8),s*0.06,y,0);break;
+  case 'carrot':A(K(0.12,0.95),G(t),0,-0.42,0,Math.PI);for(const a of [-0.4,0,0.4])A(K(0.035,0.3,6),M(x),Math.sin(a)*0.06,0.18,0,0,0,a);break;
+  case 'wrench':A(B(0.08,0.8,0.05,0.02),G(t),0,-0.3,0);A(T(0.11,0.04,4.7),G(t),0,-0.8,0,0,0,-Math.PI*0.25);A(T(0.07,0.03),G(t),0,0.15,0);break;
+  case 'hammer':stick(h);A(B(0.52,0.2,0.2,0.05),G(t),0,-0.72,0);A(C(0.1,0.1,0.06),G(x),0.29,-0.72,0,0,0,Math.PI/2);break;
+  case 'anchor':A(C(0.04,0.04,0.95),G(t),0,-0.35,0);A(T(0.07,0.025),G(t),0,0.2,0);A(B(0.36,0.05,0.05,0.02),G(t),0,-0.02,0);A(T(0.3,0.04,Math.PI),G(t),0,-0.62,0,0,0,Math.PI);A(K(0.07,0.14,4),G(x),-0.3,-0.58,0);A(K(0.07,0.14,4),G(x),0.3,-0.58,0);break;
+  case 'key':A(T(0.13,0.04),G(t),0,0.1,0);A(C(0.035,0.035,0.8),G(t),0,-0.4,0);A(B(0.14,0.06,0.04,0.015),G(t),0.08,-0.68,0);A(B(0.1,0.06,0.04,0.015),G(t),0.06,-0.55,0);A(S(0.04),G(x),0,0.1,0);break;
+  case 'trident':stick(h,0.9);A(B(0.42,0.05,0.05,0.02),G(t),0,-0.76,0);for(const s of [-0.2,0,0.2])A(K(0.045,s?0.3:0.38,6),G(t),s,-0.93-(s?0:0.04),0,Math.PI);break;
+  case 'axe':stick(h);A(D(0.3,0,Math.PI),G(t),0.05,-0.7,0,Math.PI/2,0,Math.PI/2);A(B(0.12,0.2,0.08,0.03),G(x),-0.05,-0.7,0);break;
+  case 'lollipop':A(C(0.025,0.025,0.8),M(0xffffff),0,-0.2,0);A(C(0.26,0.26,0.06,24),G(t),0,-0.78,0,Math.PI/2);A(T(0.16,0.025),G(x),0,-0.78,0.035);A(T(0.08,0.02),G(x),0,-0.78,0.035);break;
+  case 'pan':A(C(0.035,0.04,0.6),M(h),0,-0.15,0);A(C(0.28,0.24,0.06,24),M(0x2a2a30),0,-0.73,0,Math.PI/2);A(T(0.27,0.025),G(t),0,-0.73,0.02);A(S(0.08),M(0xfff4c0),0.05,-0.75,0.04,0,0,0,1,1,0.3);A(S(0.035),M(0xffb02e),0.05,-0.75,0.05);break;
+  case 'banana':A(T(0.4,0.07,2.2),G(t),0.25,-0.35,0,0,0,1.9);A(C(0.03,0.03,0.08),M(0x5a3a1a),-0.15,0.03,0);break;
+  case 'shovel':stick(h,0.8);A(T(0.07,0.02,Math.PI),M(h),0,0.12,0,0,0,0);A(S(0.2),G(t),0,-0.82,0,0,0,0,1,1.4,0.18);break;
+  case 'oar':stick(h,0.9);A(S(0.18),G(t),0,-0.85,0,0,0,0,0.9,2,0.15);A(C(0.05,0.05,0.12),M(x),0,0.12,0);break;
+  case 'bat':A(C(0.09,0.035,0.95),G(t),0,-0.4,0,Math.PI);A(C(0.05,0.05,0.04),M(x),0,0.1,0);break;
+  case 'broom':stick(h,0.9);A(K(0.18,0.42,12),G(t),0,-0.85,0);A(C(0.07,0.07,0.06),M(x),0,-0.66,0);break;
+  case 'icecream':A(K(0.13,0.46,12),M(0xd8a050),0,-0.25,0,Math.PI);A(S(0.14),G(t),0,0.05,0);A(S(0.12),G(x),0,0.22,0);A(S(0.035),M(0xd8242a),0,0.35,0);break;
+  case 'mic':A(C(0.045,0.03,0.6),M(0x2a2a30),0,-0.25,0);A(S(0.12),G(t),0,-0.62,0);A(T(0.12,0.012),M(x),0,-0.62,0,Math.PI/2);break;
+  case 'fox':stick(h);A(S(0.18),G(t),0,-0.78,0,0,0,0,1.1,1,1);A(K(0.07,0.18,4),G(t),-0.1,-0.6,0,0,0,0.25);A(K(0.07,0.18,4),G(t),0.1,-0.6,0,0,0,-0.25);A(K(0.08,0.2,10),M(0xffffff),0,-0.86,-0.18,-Math.PI/2);A(S(0.03),M(0x111111),0,-0.86,-0.29);A(S(0.025),M(0x111111),-0.07,-0.74,-0.16);A(S(0.025),M(0x111111),0.07,-0.74,-0.16);break;
+  case 'torch':A(C(0.05,0.035,0.8),M(h),0,-0.2,0,Math.PI);A(C(0.08,0.06,0.1),M(x),0,-0.62,0);A(K(0.09,0.28,8),accMat(t,true),0,-0.8,0,Math.PI);A(K(0.05,0.18,8),accMat(0xfff4a0,true),0,-0.76,0,Math.PI);break;
+  case 'crystal':stick(h,0.9);A(new THREE.OctahedronGeometry(0.18,0),G(t),0,-0.95,0,0,0,0,0.8,1.6,0.8);A(T(0.1,0.02),G(x),0,-0.73,0,Math.PI/2);break;
+  default:{// a real pickaxe: round wooden handle and a curved steel head with pointed ends
+    stick(h);const a=1.5,R=0.5,yc=-0.66-R;A(T(R,0.05,a),G(t),0,yc,0,0,0,Math.PI/2-a/2);
+    A(K(0.05,0.16,8),G(x),-R*Math.sin(a/2),yc+R*Math.cos(a/2),0,0,0,Math.PI/2+a/2);A(K(0.05,0.16,8),G(x),R*Math.sin(a/2),yc+R*Math.cos(a/2),0,0,0,-(Math.PI/2+a/2));A(B(0.12,0.12,0.12,0.03),M(0x4a4a52),0,-0.68,0);}
+  }}
+function buildGlider(g,L){const {A,S,C,K,T,B}=shBuilder(g);const c=L?L.c:null,e=L?L.e:0xffffff,x=L&&L.x!=null?L.x:0x222222,gl=L&&L.glow;const M=k=>accMat(k,false),G=k=>accMat(k,gl);
+  const ropes=()=>{for(const sx of [-1,1]){const s=new THREE.Mesh(bgeo.strut,darkMat);s.position.set(sx*0.66,-1,0);s.rotation.z=sx*0.3;g.add(s);}};
+  switch(L&&L.shape){
+  case 'fox':{A(S(0.6),G(c),0,0.2,0,0,0,0,1,0.8,1.9);A(S(0.42),G(c),0,0.4,-1.25);A(K(0.15,0.4,4),G(c),-0.22,0.85,-1.2);A(K(0.15,0.4,4),G(c),0.22,0.85,-1.2);A(K(0.06,0.2,4),M(0x111111),-0.22,1.0,-1.2);A(K(0.06,0.2,4),M(0x111111),0.22,1.0,-1.2);
+    A(K(0.2,0.42,10),M(0xffffff),0,0.32,-1.72,-Math.PI/2);A(S(0.06),M(0x111111),0,0.33,-1.94);A(S(0.06),M(0x111111),-0.17,0.52,-1.58);A(S(0.06),M(0x111111),0.17,0.52,-1.58);A(S(0.4),M(0xffffff),0,0.02,-0.5,0,0,0,0.9,0.5,1.2);
+    A(S(0.5),G(c),0,0.35,1.5,0.5,0,0,0.75,0.75,1.6);A(S(0.3),M(0xffffff),0,0.72,2.2);for(const s of [-1,1]){A(S(0.9),G(c),s*1.15,0.15,-0.1,0,0,s*0.15,1.3,0.12,0.8);A(S(0.16),M(0x2a1a1a),s*1.9,0.1,-0.7);}ropes();break;}
+  case 'dragon':{A(S(0.55),G(c),0,0.2,0,0,0,0,0.9,0.8,1.9);A(S(0.35),G(c),0,0.55,-1.3,0,0,0,1,0.9,1.3);for(const s of [-1,1]){A(K(0.07,0.35,6),M(e),s*0.15,0.95,-1.2,-0.4);A(S(0.06),accMat(0xffd23f,true),s*0.17,0.62,-1.68);
+      const w=A(K(1.1,2.2,3),G(e),s*1.3,0.4,0,Math.PI/2,0,s*Math.PI/2,1,1,0.15);}A(K(0.3,1.6,8),G(c),0,0.3,1.7,Math.PI/2+0.2);for(let k=0;k<4;k++)A(K(0.09,0.25,4),M(e),0,0.75,-0.6+k*0.45);ropes();break;}
+  case 'eagle':{A(S(0.5),G(c),0,0.15,0,0,0,0,0.9,0.75,1.7);A(S(0.32),M(0xffffff),0,0.4,-1.05);A(K(0.1,0.3,8),accMat(0xffc81a,false),0,0.32,-1.38,-Math.PI/2);for(const s of [-1,1]){A(S(1),G(c),s*1.3,0.25,0,0,0,s*0.12,1.4,0.1,0.7);A(S(0.05),M(0x111111),s*0.14,0.48,-1.25);}A(S(0.5),M(0xffffff),0,0.15,1.1,0,0,0,0.8,0.1,0.9);ropes();break;}
+  case 'bat':{A(S(0.4),G(c),0,0.2,0,0,0,0,1,0.9,1.2);A(K(0.12,0.35,4),G(c),-0.18,0.6,-0.2);A(K(0.12,0.35,4),G(c),0.18,0.6,-0.2);for(const s of [-1,1]){for(let k=0;k<3;k++)A(S(0.55),G(c),s*(0.6+k*0.55),0.25-k*0.05,0.1,0,0,0,1,0.1,1.2);A(S(0.06),accMat(e,true),s*0.15,0.32,-0.42);}ropes();break;}
+  case 'owl':{A(S(0.7),G(c),0,0.25,0,0,0,0,1,1.1,0.9);for(const s of [-1,1]){A(S(0.24),M(0xffffff),s*0.25,0.55,-0.55);A(S(0.12),M(0x111111),s*0.25,0.55,-0.75);A(K(0.1,0.3,4),G(c),s*0.4,1.05,-0.2);A(S(1),G(e),s*1.25,0.3,0,0,0,s*0.2,1.3,0.12,0.7);}A(K(0.08,0.2,6),M(0xffb02e),0,0.38,-0.75,-Math.PI/2-0.3);ropes();break;}
+  case 'butterfly':{A(C(0.1,0.08,1.6),M(x),0,0.2,0,Math.PI/2);A(S(0.14),M(x),0,0.22,-0.88);for(const s of [-1,1]){A(S(0.9),G(c),s*0.95,0.25,-0.35,0,0.3*s,0,1,0.08,0.9);A(S(0.65),G(e),s*0.8,0.22,0.6,0,-0.3*s,0,1,0.08,0.9);A(S(0.22),accMat(0xffffff,true),s*1.1,0.3,-0.4,0,0,0,1,0.12,1);A(C(0.015,0.015,0.6),M(x),s*0.15,0.45,-1.15,-0.8,0,s*0.3);}ropes();break;}
+  case 'whale':{A(S(0.8),G(c),0,0.2,0,0,0,0,1,0.8,2);A(S(0.75),M(0xe8f0ff),0,-0.05,-0.3,0,0,0,0.9,0.5,1.6);A(C(0.25,0.4,1,8),G(c),0,0.25,1.9,Math.PI/2);for(const s of [-1,1]){A(S(0.5),G(c),s*0.55,0.35,2.4,0,0,s*0.3,1.2,0.12,0.5);A(S(0.5),G(c),s*0.9,0,-0.4,0,0,s*0.4,1.1,0.12,0.5);A(S(0.07),M(0x111111),s*0.55,0.25,-1.2);}ropes();break;}
+  case 'shark':{A(S(0.6),G(c),0,0.2,0,0,0,0,0.8,0.7,2);A(S(0.5),M(0xffffff),0,0.05,-0.3,0,0,0,0.7,0.4,1.5);A(K(0.35,0.8,3),G(c),0,0.85,0,0,0,0,1,1,0.25);A(K(0.35,0.9,3),G(c),0,0.4,1.9,Math.PI/2+0.6,0,0,1,1,0.25);for(const s of [-1,1]){A(S(0.6),G(c),s*0.9,0,-0.3,0,0,s*0.5,1.2,0.12,0.5);A(S(0.06),M(0x111111),s*0.4,0.3,-1.0);}ropes();break;}
+  case 'umbrella':{const m=new THREE.Mesh(SG('umb',()=>new THREE.SphereGeometry(1.8,16,8,0,6.283,0,1.15)),DS(c,gl));m.position.y=-0.6;g.add(m);for(let k=0;k<8;k++)A(T(1.8,0.03,0.25),M(e),0,-0.6,0,0,k*Math.PI/4,0);A(C(0.04,0.04,2.4),M(x),0,-0.2,0);A(S(0.08),M(e),0,1.15,0);ropes();break;}
+  case 'balloon':{A(S(1.3),G(c),0,1.0,0,0,0,0,1,1.15,1);for(let k=0;k<6;k++)A(T(1.3,0.03,Math.PI),M(e),0,1.0,0,0,k*Math.PI/6,0,1,1.15,1);A(K(0.5,0.6,12),G(c),0,-0.35,0,Math.PI);A(B(0.7,0.4,0.7,0.08),M(0x8a5a2a),0,-1.05,0);ropes();break;}
+  case 'ufo':{A(S(1.2),M(0xb8c0cc),0,0,0,0,0,0,1.3,0.28,1.3);A(S(0.55),new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:0.7}),0,0.3,0);for(let k=0;k<8;k++){const a=k/8*6.283;A(S(0.1),accMat(k%2?e:c,true),Math.cos(a)*1.3,-0.05,Math.sin(a)*1.3);}ropes();break;}
+  case 'plane':{for(const s of [-1,1])A(K(1.0,2.8,3),DS(c,gl),s*0.5,0.2,0,-Math.PI/2,0,s*Math.PI/2,1,1,0.05);A(K(0.3,2.8,3),DS(e,gl),0,0.05,0,-Math.PI/2,0,0,0.6,1,1);ropes();break;}
+  case 'rocket':{A(C(0.4,0.4,2.2,14),G(c),0,0.3,0,Math.PI/2);A(K(0.4,0.8,14),G(e),0,0.3,-1.5,-Math.PI/2);A(S(0.16),new THREE.MeshLambertMaterial({color:0x9fd8ff,emissive:0x1a3a55}),0,0.6,-0.6);for(let k=0;k<4;k++){const a=k*Math.PI/2;A(B(0.05,0.5,0.6,0.02),M(e),Math.cos(a)*0.45,0.3+Math.sin(a)*0.45,1.0,0,0,a);}A(K(0.3,0.9,10),accMat(0xff7a1a,true),0,0.3,1.75,Math.PI/2);ropes();break;}
+  case 'carpet':{A(B(3.2,0.08,1.6,0.04),G(c),0,0,0);A(B(2.8,0.09,1.2,0.04),M(e),0,0.01,0);for(const s of [-1,1])for(let k=-3;k<=3;k++)A(C(0.02,0.02,0.25,4),M(e),s*1.68,-0.02,k*0.22,0,0,Math.PI/2);ropes();break;}
+  case 'cloud':{for(const [px,py,pz,r] of [[0,0.3,0,0.8],[-0.8,0.1,0.1,0.6],[0.8,0.1,-0.1,0.65],[-1.4,0,0,0.4],[1.4,0,0.1,0.42],[0.3,0.6,0.3,0.5]])A(S(r),G(c),px,py,pz,0,0,0,1,0.8,1);ropes();break;}
+  case 'duck':{A(S(0.75),G(c),0,0.2,0.2,0,0,0,1,0.8,1.3);A(S(0.45),G(c),0,0.85,-0.7);A(S(0.22),accMat(0xff8a1a,false),0,0.75,-1.15,0,0,0,1.2,0.5,1);for(const s of [-1,1]){A(S(0.07),M(0x111111),s*0.2,0.95,-1.05);A(S(0.45),G(c),s*0.75,0.3,0.3,0,0,s*0.4,1,0.3,1);}A(K(0.2,0.4,8),G(c),0,0.45,1.3,-0.8);ropes();break;}
+  case 'leaf':{A(S(1.4),G(c),0,0.2,0,0,0,0,1.1,0.06,0.7);A(C(0.03,0.03,2.9,5),M(e),0,0.26,0,0,0,Math.PI/2);for(let k=-3;k<=3;k++)if(k)A(C(0.02,0.02,0.7,4),M(e),k*0.4,0.26,0.25*Math.sign(k)*0+0,Math.PI/2,0.6*Math.sign(k),0);ropes();break;}
+  case 'pizza':{const m=new THREE.Mesh(SG('piz',()=>new THREE.CylinderGeometry(2.3,2.3,0.12,16,1,false,-0.42,0.84)),M(0xffd27a));m.position.set(0,0.2,-1.2);g.add(m);A(C(0.13,0.13,2.0,8),M(0xc8843a),0,0.25,0.95,0,0,Math.PI/2);
+    for(const [px,pz] of [[0,0.5],[-0.35,0.45],[0.38,0.35],[0,-0.1],[0.15,-0.6],[-0.15,0.05]])A(C(0.15,0.15,0.04,12),M(c),px,0.28,pz);ropes();break;}
+  default:{// a real paraglider: curved canopy with cells and edge ribs
+    const col=c!=null?c:0xff7a1a;const cv=new THREE.Mesh(SG('canopy',()=>new THREE.CylinderGeometry(2.6,2.6,1.3,20,1,true,-0.75,1.5)),DS(col,gl));cv.rotation.x=-Math.PI/2;cv.position.y=-2.35;g.add(cv);
+    for(const z of [-0.65,0.65])A(T(2.6,0.045,1.5),M(e),0,-2.35,z,0,0,Math.PI/2-0.75);for(let k=-2;k<=2;k++){const a=k*0.3;A(C(0.02,0.02,1.3,4),M(e),Math.sin(a)*2.62,-2.35+Math.cos(a)*2.62,0,Math.PI/2);}
+    if(L&&L.stripe)A(T(2.62,0.08,1.5),accMat(e,gl),0,-2.35,0,0,0,Math.PI/2-0.75);ropes();}
+  }}
 function addPickStyle(g,P){const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
   if(P.style==='candy')add(accGeo.candyH,accMat(P.t),0.0,-0.55,0,0,0,0);
   else if(P.style==='gem')add(accGeo.gem,accMat(P.tip,true),0,-0.7,-0.08);
@@ -1130,11 +1204,9 @@ function makeCharacter(color,skin){
   const shR=new THREE.Group();shR.position.set(0.44,1.56,0);g.add(shR);box(bgeo.pad,light,0.02,0.02,0,shR);box(bgeo.arm,suit,0,-0.3,0,shR);box(bgeo.glove,darkMat,0,-0.63,0,shR);
   const gun=new THREE.Group();gun.position.set(0,-0.68,-0.02);gun.rotation.x=-Math.PI/2;shR.add(gun);
   const pickG=new THREE.Group();pickG.position.set(0,-0.68,0);shR.add(pickG);
-  const PK=S.pick;box(bgeo.pickH,PK?accMat(PK.h,PK.glow):M_wood(),0,-0.3,0,pickG);box(bgeo.pickT,PK?accMat(PK.t,PK.glow):steelMat,0,-0.7,0,pickG);box(bgeo.pickTip,PK?accMat(PK.tip,true):goldMat,0.42,-0.72,0,pickG);
-  if(PK&&PK.style)addPickStyle(pickG,PK);
+  const PK=S.pick;buildPick(pickG,PK);if(PK&&PK.style&&!PK.shape)addPickStyle(pickG,PK);
   const glider=new THREE.Group();glider.position.y=2.9;g.add(glider);
-  const GL=S.glider;glider.add(new THREE.Mesh(bgeo.wing,GL?accMat(GL.c):suit));const we=new THREE.Mesh(bgeo.wingE,GL?accMat(GL.e,GL.glow):light);if(GL&&GL.stripe){const st=new THREE.Mesh(accGeo.gStripe,accMat(GL.e,GL.glow));st.position.y=0.05;glider.add(st);}we.position.z=-0.65;glider.add(we);
-  for(const sx of [-1.2,1.2]){const s=new THREE.Mesh(bgeo.strut,darkMat);s.position.set(sx*0.55,-1,0);s.rotation.z=sx*0.25;glider.add(s);}
+  const GL=S.glider;buildGlider(glider,GL||{c:sc,e:c3.getHex()});
   glider.visible=false;
   if(S.acc)addAccessories(g,S.acc,S.accCol!=null?S.accCol:c3.getHex(),sc);
   if(S.shiny){const sp=new THREE.Group();const sm=new THREE.MeshBasicMaterial({color:0xfff6d0});for(let k=0;k<7;k++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.06,0),sm);const a=k/7*6.28;m.position.set(Math.cos(a)*0.62,0.4+k*0.28,Math.sin(a)*0.62);sp.add(m);}g.add(sp);g.userData_sparkle=sp;}
@@ -3477,7 +3549,8 @@ function animateFighter(f,dt){
   const sp=f.vehicle?0:Math.hypot(f.vel.x,f.vel.z);
   if(f.down){u.glider.visible=false;f.mesh.rotation.x=-1.3;f.walk+=dt*sp*3;const s=Math.sin(f.walk)*0.5;u.shL.rotation.set(2.6+s,0,-0.2);u.shR.rotation.set(2.6-s,0,0.2);u.hipL.rotation.x=s*0.5;u.hipR.rotation.x=-s*0.5;u.gun.visible=false;u.pickG.visible=false;return;}
   if(f.state==='fall'){u.glider.visible=false;f.mesh.rotation.x=-0.9;u.shL.rotation.set(0,0,-1.3);u.shR.rotation.set(0,0,1.3);u.hipL.rotation.x=0.3;u.hipR.rotation.x=0.3;u.gun.visible=false;u.pickG.visible=false;return;}
-  if(f.state==='glide'){u.glider.visible=true;f.mesh.rotation.x=0;u.shL.rotation.set(0,0,-2.6);u.shR.rotation.set(0,0,2.6);u.hipL.rotation.x=0.2;u.hipR.rotation.x=-0.1;u.gun.visible=false;u.pickG.visible=false;return;}
+  if(f.state!=='glide')f.glT=0;
+  if(f.state==='glide'){f.glT=(f.glT||0)+dt;const k=Math.min(1,f.glT/0.8),q=1-Math.pow(1-k,3);u.glider.position.set(0,2.9+(1-q)*5,(1-q)*10);u.glider.rotation.set((1-q)*0.6,(1-q)*1.4,0);u.glider.scale.setScalar(0.35+0.65*q);u.glider.visible=true;f.mesh.rotation.x=0;u.shL.rotation.set(0,0,-2.6);u.shR.rotation.set(0,0,2.6);u.hipL.rotation.x=0.2;u.hipR.rotation.x=-0.1;u.gun.visible=false;u.pickG.visible=false;return;}
   if(u.sparkle)u.sparkle.rotation.y+=dt*1.6;
   if(f.emote){f.emote.t+=dt;if(f.emote.t>(f.view?14:30)||(!f.view&&sp>2.5)||f.state!=='ground')f.emote=null;}
   if(f.emote){u.glider.visible=false;u.gun.visible=false;u.pickG.visible=false;emotePose(f.mesh,u,f.emote.id,f.emote.t);emoteFx(f,f.emote.id,dt);return;}
@@ -3930,14 +4003,41 @@ const COLL=[];
   const c=new THREE.Color().setHSL(hue,sat,lig),c2=new THREE.Color().setHSL((hue+0.5+R()*0.2)%1,0.7,0.55);
   const acc=[C_HEAD[Math.floor(R()*C_HEAD.length)]];if(r>=2)acc.push(C_BACK[Math.floor(R()*C_BACK.length)]);if(r>=3&&R()<0.7)acc.push(C_FACE[Math.floor(R()*C_FACE.length)]);if(r>=4)acc.push('aura');if(r>=5&&!acc.includes('wings'))acc.push('stars');
   COLL.push({id:'c'+COLL.length,kind:'skin',coll:true,name,r,suit:c.getHex(),pants:c.clone().multiplyScalar(0.5).getHex(),light:c2.getHex(),visor:new THREE.Color().setHSL(R(),0.9,0.6).getHex(),acc,accCol:c2.getHex(),glow:r>=5,price:C_PRICE[r]});}}
+// second wave of the collection: 360 more skins with new names (the first 240 keep their ids)
+const CA=C_ADJ.concat(['Duhový','Ledový','Písečný','Bažinný','Kovový','Krystalový','Stínový','Sluneční']),CN=C_NOUN.concat(['Liška','Sova','Panda','Želva','Netopýr','Chobotnice','Kosatka','Jednorožec','Fénix','Mamut','Gorila','Krokodýl','Plameňák','Tučňák','Astronaut','Potápěč','Hasič','Kuchař']);
+{let h=123456789;const R=()=>(h=(h*1103515245+12345)>>>0)/4294967296;const used=new Set(COLL.map(c=>c.name));
+ for(let i=0;COLL.length<600&&i<9000;i++){const a=Math.floor(R()*CA.length),n=Math.floor(R()*CN.length);const name=CA[a]+' '+CN[n].toLowerCase();if(used.has(name))continue;used.add(name);
+  const x=R();const r=x<0.38?1:x<0.66?2:x<0.86?3:x<0.97?4:5;
+  let hue=R(),sat=0.55+R()*0.35,lig=0.42+R()*0.18;const A=CA[a];
+  if(A==='Temný'||A==='Noční'){lig=0.18;}else if(A==='Stříbrný'){sat=0.05;lig=0.72;}else if(A==='Mrazivý'){hue=0.55;lig=0.7;}else if(A==='Ohnivý'){hue=0.03+R()*0.06;}else if(A==='Lesní'){hue=0.28+R()*0.08;}else if(A==='Pouštní'){hue=0.1;sat=0.45;lig=0.6;}else if(A==='Kamenný'){sat=0.08;lig=0.45;}else if(A==='Mořský'){hue=0.5+R()*0.08;}
+  const c=new THREE.Color().setHSL(hue,sat,lig),c2=new THREE.Color().setHSL((hue+0.5+R()*0.2)%1,0.7,0.55);
+  const acc=[C_HEAD[Math.floor(R()*C_HEAD.length)]];if(r>=2)acc.push(C_BACK[Math.floor(R()*C_BACK.length)]);if(r>=3&&R()<0.7)acc.push(C_FACE[Math.floor(R()*C_FACE.length)]);if(r>=4)acc.push('aura');if(r>=5&&!acc.includes('wings'))acc.push('stars');
+  COLL.push({id:'c'+COLL.length,kind:'skin',coll:true,name,r,suit:c.getHex(),pants:c.clone().multiplyScalar(0.5).getHex(),light:c2.getHex(),visor:new THREE.Color().setHSL(R(),0.9,0.6).getHex(),acc,accCol:c2.getHex(),glow:r>=5,price:C_PRICE[r]});}}
 function goldOf(s,extra){return Object.assign({},s,{id:s.id+'-z',name:s.name+' (zlatý)',gold:true,shiny:true,coll:false,suit:0xe0a81a,pants:0x8a6410,light:0xfff0a8,visor:0x2a1a0a,accCol:0xffcf3a,glow:true,
   acc:(s.acc||[]).includes('aura')?s.acc:(s.acc||[]).concat(['aura']),r:5,base:s.id,gprice:G_PRICE(s.r||1)},extra||{});}
 const GOLD=SKINS.slice(1).map(s=>goldOf(s)).concat(COLL.filter(s=>s.r>=4).slice(0,23).map(s=>goldOf(s)));
+// ---- shaped pickaxes and gliders: each shape in a natural look plus three special editions ----
+const PICK_SH=[['fish','Rybí palice',0x8a6a3a,0x4a9ad8,0xffb02e,1],['sword','Rytířský meč',0x5a3a1a,0xd8dde4,0xffd23f,2],['guitar','Rocková kytara',0x5a3a1a,0xd8541a,0xffffff,2],['umbrella','Deštník',0x2a2a30,0x2f6fd8,0xffffff,1],
+  ['bone','Velká kost',0xf2ecd8,0xf2ecd8,0xf2ecd8,1],['carrot','Obří mrkev',0x5a3a1a,0xff8a1a,0x4be37f,1],['wrench','Francouzský klíč',0x5a5a62,0xb5bdc7,0xffd23f,1],['hammer','Kovářské kladivo',0x7a4d2a,0x6a6e78,0xb5bdc7,2],
+  ['anchor','Kotva',0x3a3a42,0x4a5a6a,0xb5bdc7,2],['key','Zlatý klíč',0x7a4d2a,0xd8b040,0xfff4c0,3],['trident','Trojzubec',0x5a3a1a,0x2fb8c8,0xffd23f,3],['axe','Dřevorubecká sekera',0x7a4d2a,0xb5bdc7,0xc81a2a,1],
+  ['lollipop','Lízátko',0xffffff,0xff4d8a,0xffffff,1],['pan','Pánev s vajíčkem',0x2a1a18,0x2a2a30,0x6a6e78,2],['banana','Banán',0x5a3a1a,0xffd23f,0x5a3a1a,1],['shovel','Lopata',0x7a4d2a,0x8a929c,0x5a3a1a,1],
+  ['oar','Veslo',0x9a6a3a,0xc8904a,0xd8242a,1],['bat','Baseballová pálka',0x7a4d2a,0xc8904a,0x2a2a30,1],['broom','Čarodějné koště',0x6a4a2a,0xd8b060,0x8a3a2a,2],['icecream','Zmrzlina',0xd8a050,0xff8ac8,0x8a5a3a,2],
+  ['mic','Mikrofon',0x2a2a30,0x8a929c,0xffd23f,2],['fox','Liščí hůl',0x7a4d2a,0xe8742a,0xffffff,3],['torch','Pochodeň',0x6a4a2a,0xff7a1a,0x4a4a52,2],['crystal','Krystalová hůl',0x3a2a5a,0x8ad8ff,0xb85cff,3]];
+const GLID_SH=[['fox','Létající liška',0xe8742a,0xffffff,1],['dragon','Drak',0x3a9a4a,0xd8542a,3],['eagle','Orel',0x6a4a2a,0xffffff,2],['bat','Netopýr',0x2a2030,0xff3a3a,2],['owl','Sova',0xb8946a,0xe8d8b8,2],
+  ['butterfly','Motýl',0xff8a1a,0x2fb8c8,2],['whale','Velryba',0x3a6ad8,0xffffff,3],['shark','Žralok',0x7a8a9a,0xffffff,2],['umbrella','Deštník',0xd8242a,0xffffff,1],['balloon','Horkovzdušný balón',0xffc81a,0xd8242a,2],
+  ['ufo','Létající talíř',0x7aff5a,0xff4d8a,3],['plane','Papírové letadlo',0xf4f4f4,0xd8d8e8,1],['rocket','Raketa',0xf2f2f2,0xd8242a,3],['carpet','Létající koberec',0x8a1a3a,0xffd23f,2],['cloud','Obláček',0xffffff,0xffffff,1],
+  ['duck','Gumová kachna',0xffd23f,0xff8a1a,1],['leaf','Javorový list',0xe8781a,0x8a4a1a,1],['pizza','Kus pizzy',0xd8242a,0xffd27a,2]];
+const ED=[{s:'',r:0},{s:' · mrazivá edice',r:1,p:[0xdff4ff,0x8ad8ff,0x5ff2ff],glow:true},{s:' · temná edice',r:2,p:[0x1a1424,0x3a2a5a,0xff2a8a],glow:true},{s:' · zlatá edice',r:3,p:[0x8a6410,0xffd23f,0xfff4c0],glow:true}];
+const PICKS_C=[],GLIDERS_C=[];
+PICK_SH.forEach(([sh,n,h,t,x,r],i)=>ED.forEach((E,k)=>{const c=E.p||[h,t,x];const rr=Math.min(5,r+E.r);PICKS_C.push({id:'pc'+i+'-'+k,kind:'pick',coll:true,name:n+E.s,r:rr,price:C_PRICE[rr],d:{shape:sh,h:k?c[0]:h,t:c[1],tip:c[2],glow:!!E.glow}});}));
+GLID_SH.forEach(([sh,n,c0,e0,r],i)=>ED.forEach((E,k)=>{const rr=Math.min(5,r+E.r);GLIDERS_C.push({id:'gc'+i+'-'+k,kind:'glider',coll:true,name:n+E.s,r:rr,price:C_PRICE[rr],d:{shape:sh,c:E.p?E.p[1]:c0,e:E.p?E.p[2]:e0,x:E.p?E.p[0]:0x222222,glow:!!E.glow}});}));
 // ---- cosmetics you can earn by level (event ones are generated below) ----
 const LEVEL_PICKS=[{id:'',name:'Základní krumpáč',lvl:1,d:null},{id:'pk-gold',name:'Zlatý krumpáč',lvl:5,d:{h:0x5a3a1a,t:0xffd23f,tip:0xfff4c0,style:'gem'}},
-  {id:'pk-neon',name:'Neonový krumpáč',lvl:15,d:{h:0x16161c,t:0x2fd3c7,tip:0xff2a8a,style:'ball',glow:true}},{id:'pk-obsid',name:'Obsidiánová sekera',lvl:45,d:{h:0x2a1a2a,t:0x120f1f,tip:0xb85cff,style:'gem',glow:true}}];
+  {id:'pk-neon',name:'Neonový krumpáč',lvl:15,d:{h:0x16161c,t:0x2fd3c7,tip:0xff2a8a,style:'ball',glow:true}},{id:'pk-obsid',name:'Obsidiánová sekera',lvl:45,d:{h:0x2a1a2a,t:0x120f1f,tip:0xb85cff,style:'gem',glow:true}},
+  {id:'pk-fish',name:'Rybářská palice',lvl:9,d:{shape:'fish',h:0x8a6a3a,t:0x4ab8d8,tip:0xffb02e}},{id:'pk-hammer',name:'Kladivo stavitele',lvl:20,d:{shape:'hammer',h:0x7a4d2a,t:0x6a6e78,tip:0xffd23f}},{id:'pk-guitar',name:'Elektrická kytara',lvl:35,d:{shape:'guitar',h:0x1a1a1a,t:0xd8242a,tip:0xffffff}},{id:'pk-trident',name:'Mořský trojzubec',lvl:65,d:{shape:'trident',h:0x2a5a6a,t:0x2fd3c7,tip:0xffd23f,glow:true}},{id:'pk-fox',name:'Liščí hůl',lvl:85,d:{shape:'fox',h:0x7a4d2a,t:0xe8742a,tip:0xffffff}}];
 const LEVEL_GLIDERS=[{id:'',name:'Kluzák v barvě obleku',lvl:1,d:null},{id:'gl-sky',name:'Nebeský kluzák',lvl:3,d:{c:0x8ad8ff,e:0xffffff,stripe:1}},
-  {id:'gl-flame',name:'Plamenný kluzák',lvl:22,d:{c:0x2a1a18,e:0xff7a1a,stripe:1,glow:1}},{id:'gl-royal',name:'Královský kluzák',lvl:55,d:{c:0x5a2ad0,e:0xffd23f,stripe:1,glow:1}}];
+  {id:'gl-flame',name:'Plamenný kluzák',lvl:22,d:{c:0x2a1a18,e:0xff7a1a,stripe:1,glow:1}},{id:'gl-royal',name:'Královský kluzák',lvl:55,d:{c:0x5a2ad0,e:0xffd23f,stripe:1,glow:1}},
+  {id:'gl-fox',name:'Létající liška',lvl:7,d:{shape:'fox',c:0xe8742a,e:0xffffff}},{id:'gl-plane',name:'Papírové letadlo',lvl:12,d:{shape:'plane',c:0xf4f4f4,e:0xd8d8e8}},{id:'gl-umb',name:'Deštník',lvl:30,d:{shape:'umbrella',c:0x2f6fd8,e:0xffffff}},{id:'gl-dragon',name:'Ohnivý drak',lvl:70,d:{shape:'dragon',c:0xc8301a,e:0xffb02e}},{id:'gl-ufo',name:'Létající talíř',lvl:95,d:{shape:'ufo',c:0x7aff5a,e:0xffd23f}}];
 const LEVEL_TITLES=[{id:'',name:'Bez titulu',lvl:1},{id:'tt-fighter',name:'Bojovník',lvl:10},{id:'tt-vet',name:'Veterán ostrova',lvl:25},{id:'tt-legend',name:'Legenda',lvl:50},{id:'tt-king',name:'Pán bouře',lvl:100}];
 // ---- emotes (dances): earned by level or bought with tokens; P1 key B, P2 key 7, controller D-pad down ----
 const EMOTES=[{id:'e-wave',name:'Mávání',lvl:1,ic:'👋'},{id:'e-dance',name:'Ostrovní tanec',lvl:2,ic:'💃'},{id:'e-robot',name:'Robot',lvl:8,ic:'🤖'},
@@ -3975,7 +4075,7 @@ const ACH_DEF=[
   {k:'best',n:'Vyřazení v jednom zápase',lv:[3,5,8,12,16],t:'Stroj na vyřazení'},{k:'streak',n:'Série vyřazení (do 8 s)',lv:[2,3,4,5],t:'Kombo mistr'},
   {k:'chests',n:'Otevřené truhly',lv:[10,50,150,400,1000],t:'Lovec pokladů'},{k:'builds',n:'Postavené díly',lv:[100,500,2000,5000,10000],t:'Mistr stavitel'},
   {k:'items',n:'Sebrané eventové předměty',lv:[15,60,200,500],t:'Sběratel suvenýrů'},{k:'bw',n:'Zápasy Bedwars',lv:[3,15,40,100],t:'Strážce postele'},
-  {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,240],t:'Velký sběratel'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
+  {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,300,600],t:'Velký sběratel'},{k:'pcoll',n:'Krumpáče a kluzáky ze sbírky',lv:[2,8,25,60,100,168],t:'Pán výbavy'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
   {k:'lvl',n:'Úroveň',lv:[5,10,25,50,75,100],t:'Mistr ostrova'},{k:'emotes',n:'Zatančené tance',lv:[10,50,200],t:'Tanečník'},
   {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'},{k:'destroyed',n:'Zničené objekty',lv:[25,100,500,1500,5000],t:'Demoliční četa'},{k:'drops',n:'Otevřené zásobovací balíky',lv:[1,5,20,50],t:'Lovec balíků'}];
 const ACH_TOK=[25,50,100,200,400,800];
@@ -3993,7 +4093,7 @@ const PROG=(()=>{
     while(list.length<3&&pool.length){h=(h*1103515245+12345)>>>0;const c=pool.splice(h%pool.length,1)[0];if(kinds.has(c.k))continue;kinds.add(c.k);list.push({id:c.id,p:0,done:false});}
     P.daily={date:t,list};save();}
   const has=s=>!!s&&((s.ev||s.coll||s.gold||s.ach||s.buy)?P.owned.includes(s.id):(s.lvl||1)<=P.lvl);
-  function stat(k){if(k==='coll')return COLL.filter(c=>P.owned.includes(c.id)).length;if(k==='gold')return GOLD.filter(c=>P.owned.includes(c.id)).length+EVENTS.filter(e=>e.glow.gold&&P.owned.includes(e.glow.id)).length;if(k==='lvl')return P.lvl;if(k==='login')return P.login?P.login.days||0:0;return P.st[k]||0;}
+  function stat(k){if(k==='coll')return COLL.filter(c=>P.owned.includes(c.id)).length;if(k==='pcoll')return PICKS_C.concat(GLIDERS_C).filter(c=>P.owned.includes(c.id)).length;if(k==='gold')return GOLD.filter(c=>P.owned.includes(c.id)).length+EVENTS.filter(e=>e.glow.gold&&P.owned.includes(e.glow.id)).length;if(k==='lvl')return P.lvl;if(k==='login')return P.login?P.login.days||0:0;return P.st[k]||0;}
   function checkAch(){const got=[];for(const d of ACH_DEF){const v=stat(d.k);d.lv.forEach((n,i)=>{const id='a-'+d.k+'-'+i;if(v<n||P.ach.includes(id))return;P.ach.push(id);const last=i===d.lv.length-1;
       const r={name:d.n+': '+n,tok:ACH_TOK[i],gtok:last?1:0,title:last?d.t:null};P.tok+=r.tok;P.gtok+=r.gtok;if(last&&!P.owned.includes('tt-a-'+d.k))P.owned.push('tt-a-'+d.k);got.push(r);});}return got;}
   function login(){const t=today();P.login=P.login||{last:null,streak:0,days:0};const L=P.login;if(L.last===t)return{fresh:false,day:L.streak};
@@ -4019,7 +4119,7 @@ const PROG=(()=>{
     // tokens: slow on purpose, so the collection takes a long time to complete
     let tok=5+kills*2+(ev.top10?5:0)+(won?20:0)+(evr?evr.tok:0);let gtok=(Math.random()<(won?0.05:0.02)?1:0)+(evr?evr.gtok:0);P.tok+=tok;P.gtok+=gtok;
     let drop=null;if(Math.random()<0.02+kills*0.003+(won?0.05:0)){const x=Math.random();const r=x<0.55?1:x<0.82?2:x<0.94?3:x<0.99?4:5;
-      const pool=COLL.filter(c=>c.r===r&&!P.owned.includes(c.id));if(pool.length){drop=pick(pool);P.owned.push(drop.id);}else{P.tok+=C_PRICE[r]/2;tok+=C_PRICE[r]/2;}}
+      const y=Math.random();const src=y<0.65?COLL:y<0.85?PICKS_C:GLIDERS_C;const pool=src.filter(c=>c.r===r&&!P.owned.includes(c.id));if(pool.length){drop=pick(pool);P.owned.push(drop.id);}else{P.tok+=C_PRICE[r]/2;tok+=C_PRICE[r]/2;}}
     const unlocked=[];for(const k of ['skin','pick','glider','title','emote'])for(const s of COS(k))if(!s.ev&&!s.gold&&!s.coll&&!s.buy&&!s.ach&&s.id!==''&&ups.includes(s.lvl))unlocked.push(Object.assign({},s,{kind:k}));
     const achs=checkAch();
     save();ui();return{lines,gained,ups,unlocked,ev:evr,tok,gtok,drop,achs};
@@ -4029,7 +4129,7 @@ const PROG=(()=>{
     const nx=SKINS.find(s=>s.lvl>P.lvl);$('xpTxt').textContent+=nx?` · další skin na úrovni ${nx.lvl}`:'';
     const t=title();$('titleTag').textContent=t?'„'+t+'“':'';$('titleTag').hidden=!t;}
   return{load,save,ui,award,skin,has,title,stat,login,checkAch,get data(){return P;},
-    buy(id){const s=COLL.find(x=>x.id===id)||GOLD.find(x=>x.id===id)||EMOTES.find(x=>x.id===id);if(!s||P.owned.includes(id))return 'má';
+    buy(id){const s=COLL.find(x=>x.id===id)||GOLD.find(x=>x.id===id)||EMOTES.find(x=>x.id===id)||PICKS_C.find(x=>x.id===id)||GLIDERS_C.find(x=>x.id===id);if(!s||P.owned.includes(id))return 'má';
       if(s.gprice&&!s.gold){if(P.gtok<s.gprice)return 'gtok';P.gtok-=s.gprice;}else if(s.gold){if(!P.owned.includes(s.base)&&!(SKINS.find(x=>x.id===s.base)&&SKINS.find(x=>x.id===s.base).lvl<=P.lvl))return 'base';if(P.gtok<s.gprice)return 'gtok';P.gtok-=s.gprice;}
       else{if(P.tok<s.price)return 'tok';P.tok-=s.price;}P.owned.push(id);checkAch();save();ui();return 'ok';},
     equip(kind,id){const s=find(kind,id);if(!has(s))return false;P[kind]=id;save();ui();return true;},
@@ -4086,6 +4186,8 @@ const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};
 const EV_TIERS=[{p:40,k:'title',t:'Titul'},{p:100,k:'pick',t:'Krumpáč'},{p:170,k:'glider',t:'Kluzák'},{p:250,k:'skin',t:'Skin'},{p:350,k:'glow',t:'Zářivý skin'},{p:470,k:'xp',t:'3000 XP + 2 zlaté žetony'}];
 const EV_ICON={title:'🏷️',pick:'⛏️',glider:'🪂',skin:'🧍',glow:'✨',xp:'⭐'};
 const EVENTS=[];
+const EV_PSH=[['crystal','sword'],['lollipop','icecream'],['shovel','carrot'],['banana','mic'],['broom','icecream'],['oar','fish'],['torch','axe'],['crystal','trident'],['axe','pan'],['bone','broom'],['torch','crystal'],['lollipop','key']];
+const EV_GSH=[['owl','cloud'],['balloon','butterfly'],['leaf','butterfly'],['duck','ufo'],['butterfly','balloon'],['umbrella','whale'],['dragon','rocket'],['ufo','rocket'],['eagle','leaf'],['bat','owl'],['cloud','shark'],['fox','carpet']];
 for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=EV_THEMES[m];const sk=T.skins[v];
   const mod=EV_FIXED[m]||EV_MOD_ORDER[(m+v)%4];const k=1+v*0.2;const id=`${y}-${m+1}`;
   const sc=new THREE.Color(sk[1]);const light=sc.clone().lerp(new THREE.Color(0xffffff),0.55).getHex(),pants=sc.clone().multiplyScalar(0.5).getHex();
@@ -4094,8 +4196,8 @@ for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_S
   e.skin=Object.assign({id:'evs'+id,kind:'skin',name:sk[0],r:4,suit:sk[1],pants,light,visor:(v%2?0xffd23f:0x7ff3ff),acc:sk[2],accCol:light,glow:false,tier:3},base);
   e.glow=Object.assign({},e.skin,{id:'evs'+id+'-g',name:sk[0]+' (zářivý)',glow:true,acc:sk[2].includes('aura')?sk[2]:sk[2].concat(['aura']),accCol:T.c,r:5,tier:4});
   if((m+v)%2)e.glow=Object.assign(goldOf(e.skin,{id:'evs'+id+'-z',tier:4,gold:false}),base,{name:sk[0]+' (zlatý)'});
-  e.pick=Object.assign({id:'evp'+id,kind:'pick',name:T.pick.n+' '+y,d:Object.assign({},T.pick,v>=2?{glow:true}:{}),tier:1},base);
-  e.glider=Object.assign({id:'evg'+id,kind:'glider',name:T.glider.n+' '+y,d:Object.assign({},T.glider),tier:2},base);
+  e.pick=Object.assign({id:'evp'+id,kind:'pick',name:T.pick.n+' '+y,d:Object.assign({},T.pick,{shape:EV_PSH[m][v%2]},v>=2?{glow:true}:{}),tier:1},base);
+  e.glider=Object.assign({id:'evg'+id,kind:'glider',name:T.glider.n+' '+y,d:Object.assign({},T.glider,{shape:EV_GSH[m][v%2],x:T.glider.e}),tier:2},base);
   e.title=Object.assign({id:'evt'+id,kind:'title',name:T.title+' '+y,tier:0},base);
   const extra=[{t:'Otevři %n truhel',k:'chests',n:15},{t:'Postav %n dílů',k:'builds',n:80},{t:'Dostaň se %n× do top 10',k:'top10',n:3},{t:'Vyhraj %n zápas',k:'wins',n:1},{t:'Odehraj %n zápasy v Bedwars',k:'bw',n:2}];
   const ex=[extra[(m+v)%5],extra[(m+v+2)%5]];
@@ -4103,14 +4205,18 @@ for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_S
   EVENTS.push(e);}
 function COS(kind){
   if(kind==='skin')return SKINS.concat(...EVENTS.map(e=>[e.skin,e.glow]),COLL,GOLD);
-  if(kind==='pick')return LEVEL_PICKS.concat(EVENTS.map(e=>e.pick));
-  if(kind==='glider')return LEVEL_GLIDERS.concat(EVENTS.map(e=>e.glider));
+  if(kind==='pick')return LEVEL_PICKS.concat(EVENTS.map(e=>e.pick),PICKS_C);
+  if(kind==='glider')return LEVEL_GLIDERS.concat(EVENTS.map(e=>e.glider),GLIDERS_C);
   if(kind==='emote')return EMOTES;
   return LEVEL_TITLES.concat(EVENTS.map(e=>e.title),ACH_TITLES);}
 const ALL_SKINS=()=>COS('skin');
+const MONTHS_GEN=['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
 const MONTHS_CS=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
-function currentEvent(){const d=new Date();return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
-function eventDaysLeft(){const d=new Date();const end=new Date(d.getFullYear(),d.getMonth()+1,1);return Math.ceil((end-d)/864e5);}
+// each event runs from the 1st to the 15th of its month; the second half of the month is a break before the next one
+const EV_DAYS=15;
+function currentEvent(){const d=new Date();if(d.getDate()>EV_DAYS)return null;return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
+function nextEvent(){const d=new Date();return EVENTS.find(e=>new Date(e.y,e.m,1)>d)||null;}
+function eventDaysLeft(){const d=new Date();const end=new Date(d.getFullYear(),d.getMonth(),EV_DAYS+1);return Math.ceil((end-d)/864e5);}
 function applyEventMods(){EV_GRAV=1;EV_SPEED=1;EV_LOOT=0;const e=currentEvent();if(e)EV_MODS[e.mod].set();return e;}
 function tierReward(e,t){return t.k==='glow'?e.glow:t.k==='xp'?null:e[t.k];}
 function evProgress(){const P=PROG.data,e=currentEvent();if(!e)return null;P.evp=P.evp||{};let st=P.evp[e.id];
@@ -4192,10 +4298,15 @@ function buildLandmarks(){
     const name=LM_NAMES[e.m]+(e.v?' '+(e.v+1)+'.':'');buildLandmark(e.m,x,z,y-0.2,e.v);LANDMARKS.push({x,z,y,name,ev:e});}
 }
 buildLandmarks();
-function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');if(!e){el.hidden=true;return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
+function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');
+  if(!e){const n=nextEvent();if(!n){el.hidden=true;return;}el.hidden=false;const dl=Math.ceil((new Date(n.y,n.m,1)-new Date())/864e5);el.style.setProperty('--evc','#8a8aa8');
+    el.innerHTML=`<div class="evHead"><span class="evTag">PŘESTÁVKA</span><b>Přestávka mezi eventy</b><span class="evLeft">další event za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
+    <div class="evDesc">Každý event běží od 1. do 15. dne v měsíci, potom je půl měsíce přestávka. Další event <b>${esc(n.name)}</b> začne <b>1. ${esc(MONTHS_GEN[n.m])}</b> a přinese skin <b style="color:#ffb02e">${esc(n.skin.name)}</b>, ${esc(n.pick.name)}, ${esc(n.glider.name)} a na ostrově postaví <b>${esc(LM_NAMES[n.m])}</b>.</div>
+    <div class="evDesc">Mezitím sbírej skiny, krumpáče a kluzáky ze zápasů a z obchodu. · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
+    $('evCalBtn').addEventListener('click',openEvCal);return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
   const col='#'+new THREE.Color(e.c).getHexString();el.style.setProperty('--evc',col);const max=EV_TIERS[EV_TIERS.length-1].p;
   el.innerHTML=`<div class="evHead"><span class="evTag">EVENT · ${MONTHS_CS[e.m]} ${e.y}</span><b>${esc(e.name)}</b><span class="evLeft">končí za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
-  <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
+  <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Event běží do 15. ${esc(MONTHS_GEN[e.m])}, pak je přestávka. Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
   <div class="evDesc">🏛️ <b>Proměna ostrova:</b> tento event na ostrově postavil <b>${esc(LM_NAMES[e.m])}</b> se vzácnou truhlou – zůstane tam i po eventu. Na ostrově už stojí: ${LANDMARKS.map(l=>esc(l.name)).join(', ')||'zatím nic'}.</div>
   <div class="evTrack"><div class="evBar"><i style="width:${Math.min(100,st.pts/max*100)}%"></i></div><span class="evPts"><b>${st.pts}</b> / ${max} bodů eventu</span></div>
   <div class="evTiers">${EV_TIERS.map((t,i)=>{const r=tierReward(e,t);return `<button class="evTier${st.tiers[i]?' got':''}" data-i="${i}"><span class="evIc">${r&&r.name.includes('(zlatý)')?'🥇':EV_ICON[t.k]}</span><b>${esc(r?r.name:t.t)}</b><span>${st.tiers[i]?'✅ Získáno':t.p+' bodů'}</span></button>`;}).join('')}</div>
@@ -4206,7 +4317,7 @@ function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');if
 function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.owned||[];let html='',yr=null;const now0=new Date();
   for(const e of EVENTS){if(e.y!==yr){if(yr!==null)html+='</div>';yr=e.y;html+=`<h3 class="evYear">${yr}</h3><div class="evGrid">`;}
     const now=cur&&cur.id===e.id;const past=new Date(e.y,e.m+1,1)<=now0;const col='#'+new THREE.Color(e.c).getHexString();const n=[e.title,e.pick,e.glider,e.skin,e.glow].filter(r=>owned.includes(r.id)).length;
-    html+=`<div class="evCell${now?' now':''}${past?' past':''}" style="border-left:4px solid ${col}"><span class="evM">${MONTHS_CS[e.m]}</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b></span><span>+ ${esc(e.pick.name.replace(' '+e.y,''))}, ${esc(e.glider.name.replace(' '+e.y,''))}, titul</span><span>🏛️ Na ostrově zůstane: ${esc(LM_NAMES[e.m])}</span>${n?`<span style="color:var(--hp)">Získáno ${n}/5 odměn</span>`:''}${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
+    html+=`<div class="evCell${now?' now':''}${past?' past':''}" style="border-left:4px solid ${col}"><span class="evM">${MONTHS_CS[e.m]} · 1.–15.</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b></span><span>+ ${esc(e.pick.name.replace(' '+e.y,''))}, ${esc(e.glider.name.replace(' '+e.y,''))}, titul</span><span>🏛️ Na ostrově zůstane: ${esc(LM_NAMES[e.m])}</span>${n?`<span style="color:var(--hp)">Získáno ${n}/5 odměn</span>`:''}${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
   $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
   const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
 $('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
@@ -4227,7 +4338,7 @@ function lockerPreview(look,showGlider){
 }
 function lockerLoop(){if($('locker').hidden){LOCK.raf=0;return;}if(LOCK.ch&&LOCK.r){const u=LOCK.ch.userData;if(u.sparkle)u.sparkle.rotation.y+=0.03;
     if(LOCK.emote){LOCK.ch.position.set(0,0,0);LOCK.ch.rotation.set(0,0,0);u.pickG.visible=false;emotePose(LOCK.ch,u,LOCK.emote,performance.now()/1000);}else{LOCK.ch.rotation.y+=0.012;LOCK.ch.position.y=Math.sin(performance.now()/600)*0.03;}LOCK.r.render(LOCK.scene,LOCK.cam);}LOCK.raf=requestAnimationFrame(lockerLoop);}
-function cosLabel(s){if(s.ev)return 'Event: '+s.evName;if(s.ach)return 'Za poslední stupeň úspěchu';if(s.buy)return s.gprice?'🥇 '+s.gprice+' zlaté žetony':'🪙 '+s.price+' žetonů';return 'Úroveň '+(s.lvl||1);}
+function cosLabel(s){if(s.coll)return 'Ze sbírky · padá ze zápasů nebo v obchodě';if(s.ev)return 'Event: '+s.evName;if(s.ach)return 'Za poslední stupeň úspěchu';if(s.buy)return s.gprice?'🥇 '+s.gprice+' zlaté žetony':'🪙 '+s.price+' žetonů';return 'Úroveň '+(s.lvl||1);}
 function renderLocker(){
   const P=PROG.data,tab=LOCK.tab,ce=currentEvent();$('tokBox').innerHTML=tokHTML();
   LOCK.emote=null;if(tab==='shop')return renderShop();if(tab==='ach')return renderAch();
@@ -4238,8 +4349,8 @@ function renderLocker(){
     lockTabsUI();
   $('skinGrid').innerHTML=list.map(s=>{const lock=!PROG.has(s);const on=s.id===eq;let badge,bcol,sw='';
     if(tab==='skin'){const R=RARITY_N[s.r||0];badge=s.ev?(s.name.includes('(zlatý)')?'Event 🥇':s.glow?'Event ✨':'Event'):s.gold?'Zlatý':R[0];bcol=s.ev?'#ff9a2e':s.gold?'#ffd23f':R[1];sw=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff].map(c=>`<i style="background:${hex(c)}"></i>`).join('');}
-    else if(tab==='pick'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.h,s.d.t,s.d.tip].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#7a4d2a"></i><i style="background:#b5bdc7"></i><i style="background:#ffd23f"></i>';}
-    else if(tab==='glider'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.c,s.d.e].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#ff7a1a"></i><i style="background:#ffc8a0"></i>';}
+    else if(tab==='pick'){badge=s.ev?'Event':s.coll?RARITY_N[s.r][0]:'Úroveň';bcol=s.ev?'#ff9a2e':s.coll?RARITY_N[s.r][1]:'#c8c8d8';sw=s.d?[s.d.h,s.d.t,s.d.tip].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#7a4d2a"></i><i style="background:#b5bdc7"></i><i style="background:#ffd23f"></i>';}
+    else if(tab==='glider'){badge=s.ev?'Event':s.coll?RARITY_N[s.r][0]:'Úroveň';bcol=s.ev?'#ff9a2e':s.coll?RARITY_N[s.r][1]:'#c8c8d8';sw=s.d?[s.d.c,s.d.e].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#ff7a1a"></i><i style="background:#ffc8a0"></i>';}
     else if(tab==='emote'){badge=s.buy?'Obchod':'Úroveň';bcol=s.buy?(s.gprice?'#ffd23f':'#45b8ff'):'#c8c8d8';sw=`<em class="tt" style="font-size:22px">${s.ic}</em>`;}
     else{badge=s.ev?'Event':s.ach?'Úspěch':'Titul';bcol=s.ev?'#ff9a2e':s.ach?'#4be37f':'#c8c8d8';sw=s.id?`<em class="tt">„${esc(s.name)}“</em>`:'';}
     return `<button class="skin${on?' on':''}${lock?' locked':''}${sel&&sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${bcol}">${badge}</span><span>${esc(s.name)}</span><span class="sw">${sw}</span><span class="lv">${lock?'🔒 '+esc(cosLabel(s))+(s.ev?' · '+EV_TIERS[s.tier].p+' bodů':''):(on?'✔ Používáš':'Odemčeno · klikni')}</span></button>`;}).join('');
@@ -4259,28 +4370,30 @@ function renderLocker(){
 }
 function renderChal(){const D=PROG.daily;$('chalList').innerHTML=D.list.map(c=>{const d=CHAL_POOL.find(x=>x.id===c.id);const pr=d.k==='surv'?`${Math.floor(c.p/60)} / ${d.n/60} min`:`${c.p} / ${d.n}`;
     return `<div class="${c.done?'done':''}">${c.done?'✅':'⭐'} ${esc(d.t)}<em>${c.done?'Splněno':pr} · 250 XP</em></div>`;}).join('');}
-function tokHTML(){const P=PROG.data;return `<span class="tok">🪙 <b>${P.tok}</b> žetonů</span><span class="tok gold">🥇 <b>${P.gtok}</b> zlatých žetonů</span><span class="tok">Sbírka: <b>${COLL.filter(c=>P.owned.includes(c.id)).length}</b> / ${COLL.length} · zlaté <b>${GOLD.filter(c=>P.owned.includes(c.id)).length}</b> / ${GOLD.length}</span>`;}
+function tokHTML(){const P=PROG.data;return `<span class="tok">🪙 <b>${P.tok}</b> žetonů</span><span class="tok gold">🥇 <b>${P.gtok}</b> zlatých žetonů</span><span class="tok">Sbírka skinů: <b>${COLL.filter(c=>P.owned.includes(c.id)).length}</b> / ${COLL.length} · zlaté <b>${GOLD.filter(c=>P.owned.includes(c.id)).length}</b> / ${GOLD.length} · krumpáče a kluzáky <b>${PROG.stat('pcoll')}</b> / ${PICKS_C.length+GLIDERS_C.length}</span>`;}
 function lockTabsUI(){const tab=LOCK.tab;$('lockTabs').innerHTML=Object.keys(TAB_N).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_N[k]}${k==='shop'?'':k==='ach'?` <small>${PROG.data.ach.length}/${ACH_DEF.reduce((a,d)=>a+d.lv.length,0)}</small>`:` <small>${COS(k).filter(s=>PROG.has(s)).length}</small>`}</button>`).join('');
   for(const b of $('lockTabs').querySelectorAll('button'))b.addEventListener('click',()=>{LOCK.tab=b.dataset.t;LOCK.sel=null;renderLocker();});}
 // the shop changes every day: 6 skins from the collection for tokens and 3 gold skins for gold tokens
 function shopToday(){const d=new Date();let h=(d.getFullYear()*372+d.getMonth()*31+d.getDate())>>>0;const R=()=>(h=(h*1103515245+12345)>>>0)%100000;
   const P=PROG.data;const pool=COLL.slice();const out=[];
   const want=[1,1,2,2,3,4+(R()%10<3?1:0)];for(const r of want){const c=pool.filter(x=>x.r===r&&!out.includes(x));if(c.length)out.push(c[R()%c.length]);}
-  const g=[];const gp=GOLD.slice();for(let k=0;k<3;k++){const x=gp.splice(R()%gp.length,1)[0];g.push(x);}return{skins:out,gold:g};}
-function renderShop(){const P=PROG.data;lockTabsUI();const S=shopToday();const all=S.skins.concat(S.gold);const sel=all.find(s=>s.id===LOCK.sel)||all[0];
+  const g=[];const gp=GOLD.slice();for(let k=0;k<3;k++){const x=gp.splice(R()%gp.length,1)[0];g.push(x);}
+  const pk=[],pp=PICKS_C.slice();for(let k=0;k<3;k++)pk.push(pp.splice(R()%pp.length,1)[0]);const gl=[],gg=GLIDERS_C.slice();for(let k=0;k<3;k++)gl.push(gg.splice(R()%gg.length,1)[0]);return{skins:out,gold:g,picks:pk,gliders:gl};}
+function renderShop(){const P=PROG.data;lockTabsUI();const S=shopToday();const all=S.skins.concat(S.gold,S.picks,S.gliders);const sel=all.find(s=>s.id===LOCK.sel)||all[0];
   const hex=c=>'#'+new THREE.Color(c).getHexString();const mid=new Date();mid.setHours(24,0,0,0);const hrs=Math.ceil((mid-new Date())/36e5);
   const card=s=>{const own=P.owned.includes(s.id);const R=RARITY_N[s.r];const base=s.gold?(ALL_SKINS().find(x=>x.id===s.base)):null;const needBase=s.gold&&!PROG.has(base);
-    return `<button class="skin${own?' on':''}${sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${s.gold?'#ffd23f':R[1]}">${s.gold?'Zlatý':R[0]}</span><span>${esc(s.name)}</span><span class="sw">${[s.suit,s.light,s.visor].map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span>
+    return `<button class="skin${own?' on':''}${sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${s.gold?'#ffd23f':R[1]}">${s.gold?'Zlatý':R[0]}</span><span>${esc(s.name)}</span><span class="sw">${(s.kind==='pick'?[s.d.h,s.d.t,s.d.tip]:s.kind==='glider'?[s.d.c,s.d.e]:[s.suit,s.light,s.visor]).map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span>
       <span class="lv">${own?'✔ Máš ho':s.gold?(needBase?'🔒 Nejdřív získej: '+esc(base?base.name:''):`🥇 ${s.gprice} zlatých žetonů`):`🪙 ${s.price} žetonů`}</span></button>`;};
-  $('skinGrid').innerHTML=`<div class="shopHead">Nabídka se mění každý den · nová za ${hrs} h</div>`+S.skins.map(card).join('')+`<div class="shopHead">Zlatý pult – zlatá verze skinu, který už máš</div>`+S.gold.map(card).join('');
+  $('skinGrid').innerHTML=`<div class="shopHead">Nabídka se mění každý den · nová za ${hrs} h</div>`+S.skins.map(card).join('')+`<div class="shopHead">Zlatý pult – zlatá verze skinu, který už máš</div>`+S.gold.map(card).join('')+`<div class="shopHead">Krumpáče</div>`+S.picks.map(card).join('')+`<div class="shopHead">Kluzáky</div>`+S.gliders.map(card).join('');
   for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{LOCK.sel=b.dataset.id;renderShop();});
   const own=P.owned.includes(sel.id);renderChal();const bs=sel.gold?ALL_SKINS().find(x=>x.id===sel.base):null;
   $('skinName').textContent=sel.name;
   if(!own&&bs&&!PROG.has(bs)){$('skinInfo').textContent=`Zlatou verzi koupíš, až budeš mít skin ${bs.name}${bs.coll?' (padá ze zápasů nebo bývá v obchodě)':' (odemkne se na úrovni '+bs.lvl+')'}.`;$('tokBox').innerHTML=tokHTML();lockerPreview(Object.assign({},PROG.look(),sel,{pick:PROG.look().pick,glider:PROG.look().glider}),false);return;}
-  $('skinInfo').innerHTML=own?'Máš ho – oblékneš ho v záložce Skiny':`<button class="btn sm" id="buyBtn">Koupit za ${sel.gold?'🥇 '+sel.gprice:'🪙 '+sel.price}</button> <span id="buyMsg"></span>`;
+  const kn=sel.kind==='pick'?'pick':sel.kind==='glider'?'glider':'skin';
+  $('skinInfo').innerHTML=own?(kn==='skin'?'Máš ho – oblékneš ho v záložce Skiny':'Máš ho – vybereš ho v záložce '+TAB_N[kn]):`<button class="btn sm" id="buyBtn">Koupit za ${sel.gold?'🥇 '+sel.gprice:'🪙 '+sel.price}</button> <span id="buyMsg"></span>`;
   if(!own)$('buyBtn').addEventListener('click',()=>{const r=PROG.buy(sel.id);const M={ok:'Koupeno!',tok:'Nemáš dost žetonů.',gtok:'Nemáš dost zlatých žetonů.',base:'Nejdřív musíš mít obyčejnou verzi skinu.'};
-    if(r==='ok'){sfxUI();PROG.equip('skin',sel.id);renderShop();$('skinInfo').innerHTML='<b style="color:var(--hp)">Koupeno a oblečeno!</b>';}else $('buyMsg').textContent=M[r]||'';});
-  $('tokBox').innerHTML=tokHTML();lockerPreview(Object.assign({},PROG.look(),sel,{pick:PROG.look().pick,glider:PROG.look().glider}),false);}
+    if(r==='ok'){sfxUI();PROG.equip(kn,sel.id);renderShop();$('skinInfo').innerHTML='<b style="color:var(--hp)">Koupeno a oblečeno!</b>';}else $('buyMsg').textContent=M[r]||'';});
+  $('tokBox').innerHTML=tokHTML();const LK=PROG.look();lockerPreview(kn==='skin'?Object.assign({},LK,sel,{pick:LK.pick,glider:LK.glider}):Object.assign(LK,kn==='pick'?{pick:sel.d}:{glider:sel.d}),kn==='glider');}
 function sfxUI(){try{sfxAt('pickup',null,0.4);}catch(e){}}
 function openLocker(tab,sel){LOCK.tab=tab||'skin';LOCK.sel=sel||null;$('locker').hidden=false;renderLocker();if(!LOCK.raf)lockerLoop();}
 $('lockerBtn').addEventListener('click',()=>openLocker('skin'));
@@ -4305,7 +4418,7 @@ function showXP(res){
     (res.ups.length?`<div class="up">NOVÁ ÚROVEŇ ${res.ups[res.ups.length-1]}!</div>`:'')+res.unlocked.map(s=>`<div class="up">Odemčeno (${K[s.kind||'skin']}): ${esc(s.name)}</div>`).join('');
   h+=`<div class="row2" style="margin-top:6px"><b>Žetony</b><b>🪙 +${res.tok}${res.gtok?` · 🥇 +${res.gtok} zlatý žeton!`:''}</b></div>`;
   if(res.achs&&res.achs.length)h+=res.achs.map(a=>`<div class="up" style="color:#4be37f">🏆 ÚSPĚCH: ${esc(a.name)} · +${a.tok} 🪙${a.gtok?' + 🥇 zlatý žeton':''}${a.title?' + titul „'+esc(a.title)+'“':''}</div>`).join('');
-  if(res.drop)h+=`<div class="up" style="color:${RARITY_N[res.drop.r][1]}">PADL TI SKIN: ${esc(res.drop.name)} (${RARITY_N[res.drop.r][0]})!</div>`;
+  if(res.drop)h+=`<div class="up" style="color:${RARITY_N[res.drop.r][1]}">PADL TI ${res.drop.kind==='pick'?'KRUMPÁČ':res.drop.kind==='glider'?'KLUZÁK':'SKIN'}: ${esc(res.drop.name)} (${RARITY_N[res.drop.r][0]})!</div>`;
   if(res.ev){const E=res.ev;h+=`<div class="row2" style="margin-top:6px"><b>Body eventu</b><b style="color:#ff9a2e">+${E.ep} (celkem ${E.pts})</b></div>`+E.epl.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
     E.got.map(r=>`<div class="up" style="color:#ff9a2e">ODMĚNA EVENTU: ${esc(r.name)}${r.kind&&r.kind!=='xp'?' – najdeš ji v Šatně':''}</div>`).join('');}
   h+=`<div class="lvlBox"><span class="lvlNum">Úroveň ${PROG.data.lvl}</span><span class="xpBar"><i style="width:${PROG.data.lvl>=MAX_LVL?100:Math.round(PROG.data.xp/xpNeed(PROG.data.lvl)*100)}%"></i></span><span class="xpTxt">${PROG.data.xp} / ${xpNeed(PROG.data.lvl)} XP</span></div>`;
@@ -4366,7 +4479,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
