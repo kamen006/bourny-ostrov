@@ -343,6 +343,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>Q</kbd>stavění: <kbd>F</kbd>stěna <kbd>X</kbd>podlaha <kbd>C</kbd>rampa</div>
           <div><kbd>H</kbd>lékárnička <kbd>G</kbd>štít</div>
           <div><kbd>B</kbd>tanec (vyber si ho v Šatně)</div>
+          <div><b>Ničení:</b> krumpáčem, střelbou i výbuchy rozbiješ zdi, okna, střechy, bedny a sudy. Krumpáčem z nich získáš materiál, červené sudy vybuchují.</div>
+          <div><b>Zásobovací balík</b> padá na balónku do bezpečné zóny (modrý čtvereček na mapě), uvnitř je vzácná výbava.</div>
           <div><kbd>N</kbd>atomový úder <kbd>M</kbd>mapa, ve vzducholodi označí místo dopadu</div>
           <div><kbd>E</kbd>vozidlo, dveře krytu, obchod v Bedwars</div>
           <div><kbd>Q</kbd>stavění: dole se ukáže lišta, <kbd>1</kbd>–<kbd>3</kbd> díl, <kbd>4</kbd>–<kbd>6</kbd> materiál (nebo <kbd>T</kbd>)</div>
@@ -680,6 +682,26 @@ gl_FragColor=vec4(col,a);
 }
 
 // ================= statics (houses) =================
+// ================= destructible world: house walls, windows, roofs, chimneys, crates and barrels =================
+const DEST=[],DEST_PROPS=[];
+function mkDest(o){o.hp=o.maxHp=o.hp||150;o.alive=true;if(o.rec){o.min=o.rec.min;o.max=o.rec.max;o.rec.dest=o;}else DEST_PROPS.push(o);
+  o.c=new V3().addVectors(o.min,o.max).multiplyScalar(0.5);o.boom0=!!o.boom;DEST.push(o);return o;}
+function boxOf(m){m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m);return{min:b.min,max:b.max};}
+function hidePieceMesh(m,hide){const r=m.userData.mref;if(!r||!r.mesh){m.visible=!hide;return;}
+  const at=r.mesh.geometry.attributes.position,a=at.array;
+  if(hide){if(!r.save)r.save=a.slice(r.off*3,(r.off+r.count)*3);a.fill(0,r.off*3,(r.off+r.count)*3);}else if(r.save)a.set(r.save,r.off*3);at.needsUpdate=true;}
+function damageDest(p,d,src,at){if(!p||!p.alive)return;p.hp-=d;const pt=at||p.c;
+  for(let k=0;k<4;k++)spawnParticle(pt.x,pt.y,pt.z,rnd(-2.5,2.5),rnd(1,4),rnd(-2.5,2.5),p.col,0.5,0.9);
+  if(p.hp<=0)destroyDest(p,src);}
+function destroyDest(p,src){if(!p.alive)return;p.alive=false;for(const m of p.meshes)hidePieceMesh(m,true);
+  if(p.rec){const i=statics.indexOf(p.rec);if(i>=0)statics.splice(i,1);}
+  const sx=p.max.x-p.min.x,sy=p.max.y-p.min.y,sz=p.max.z-p.min.z;const n=Math.min(28,6+Math.round(sx*sy*sz*0.7));
+  for(let k=0;k<n;k++)spawnParticle(rnd(p.min.x,p.max.x),rnd(p.min.y,p.max.y),rnd(p.min.z,p.max.z),rnd(-3,3),rnd(1,6),rnd(-3,3),k%3?p.col:0x6a5a4a,rnd(0.7,1.3),rnd(1.2,2.2));
+  sfxAt(p.glass?'hit':'build',p.c,0.9);
+  if(src&&src.view&&src.view.i===0)MSTAT.destroyed=(MSTAT.destroyed||0)+1;
+  if(p.boom){p.boom=false;explode(p.c.clone(),src||null,70,5.5,'výbuch sudu',140);}}
+function resetDest(){for(const p of DEST){p.hp=p.maxHp;p.boom=p.boom0;if(p.alive)continue;p.alive=true;for(const m of p.meshes)hidePieceMesh(m,false);if(p.rec&&!statics.includes(p.rec))statics.push(p.rec);}}
+function destHit(h){return h.kind==='dest'?h.obj:h.kind==='static'&&h.obj&&h.obj.dest&&h.obj.dest.alive?h.obj.dest:null;}
 const statics=[];
 const houseCols=[0xe7c9a0,0xc9d6df,0xf0b5a0,0xb7d3a8,0xd9c2e9,0xf3e3a1,0xa9c7e8];
 const roofCols=[0x7a4b3a,0x455a64,0x8e3b46,0x3f5f4a];
@@ -696,33 +718,35 @@ const trimMat=new THREE.MeshLambertMaterial({color:0x5b3f2c});
 const crateMat=new THREE.MeshLambertMaterial({color:0xcaa070});
 function wallSeg(axis,fixed0,fixed1,a0,a1,y,H,mat,gap){
   // axis 'x': wall runs along x between a0..a1, z in [fixed0,fixed1]
-  const segs=[];
+  const segs=[];const out={recs:[],glass:null,sill:null};
   if(!gap)segs.push([a0,a1,y-0.6,y+H]);
   else if(gap.type==='door'){segs.push([a0,gap.c-1.25,y-0.6,y+H],[gap.c+1.25,a1,y-0.6,y+H],[gap.c-1.25,gap.c+1.25,y+3,y+H]);}
   else{segs.push([a0,gap.c-1,y-0.6,y+H],[gap.c+1,a1,y-0.6,y+H],[gap.c-1,gap.c+1,y-0.6,y+1.3],[gap.c-1,gap.c+1,y+2.5,y+H]);
-    const gl=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?2:0.08,1.2,axis==='x'?0.08:2),glassMat);
+    const gl=out.glass=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?2:0.08,1.2,axis==='x'?0.08:2),glassMat);
     if(axis==='x')gl.position.set(gap.c,y+1.9,(fixed0+fixed1)/2);else gl.position.set((fixed0+fixed1)/2,y+1.9,gap.c);scene.add(gl);
-    const sill=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?2.3:0.7,0.12,axis==='x'?0.7:2.3),trimMat);
+    const sill=out.sill=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?2.3:0.7,0.12,axis==='x'?0.7:2.3),trimMat);
     if(axis==='x')sill.position.set(gap.c,y+1.28,(fixed0+fixed1)/2);else sill.position.set((fixed0+fixed1)/2,y+1.28,gap.c);scene.add(sill);}
   for(const s of segs){
-    if(axis==='x')addStatic(s[0],s[2],fixed0,s[1],s[3],fixed1,mat);
-    else addStatic(fixed0,s[2],s[0],fixed1,s[3],s[1],mat);
+    if(axis==='x')out.recs.push(addStatic(s[0],s[2],fixed0,s[1],s[3],fixed1,mat));
+    else out.recs.push(addStatic(fixed0,s[2],s[0],fixed1,s[3],s[1],mat));
   }
+  return out;
 }
 function makeHouse(cx,cz,y,s,door,col,roof){
   const t=0.4,H=4.4;
   const mat=new THREE.MeshLambertMaterial({color:col});
   const rm=new THREE.MeshLambertMaterial({color:roof});
   const gapFor=side=>side===door?{type:'door',c:side%2===0?cx:cz}:(side===(door+2)%4?{type:'win',c:side%2===0?cx:cz}:null);
-  wallSeg('x',cz-s,cz-s+t,cx-s,cx+s,y,H,mat,gapFor(0));          // north
-  wallSeg('z',cx+s-t,cx+s,cz-s+t,cz+s-t,y,H,mat,gapFor(1));      // east
-  wallSeg('x',cz+s-t,cz+s,cx-s,cx+s,y,H,mat,gapFor(2));          // south
-  wallSeg('z',cx-s,cx-s+t,cz-s+t,cz+s-t,y,H,mat,gapFor(3));      // west
-  addStatic(cx-s-0.35,y+H,cz-s-0.35,cx+s+0.35,y+H+0.4,cz+s+0.35,trimMat);
+  const W=[wallSeg('x',cz-s,cz-s+t,cx-s,cx+s,y,H,mat,gapFor(0)),          // north
+  wallSeg('z',cx+s-t,cx+s,cz-s+t,cz+s-t,y,H,mat,gapFor(1)),      // east
+  wallSeg('x',cz+s-t,cz+s,cx-s,cx+s,y,H,mat,gapFor(2)),          // south
+  wallSeg('z',cx-s,cx-s+t,cz-s+t,cz+s-t,y,H,mat,gapFor(3))];     // west
+  for(const w of W){for(const r of w.recs)mkDest({rec:r,meshes:[r.mesh],hp:150,col,mats:8});if(w.glass){const bb=boxOf(w.glass);mkDest({min:bb.min,max:bb.max,meshes:[w.glass,w.sill],hp:12,col:0xaee4ff,glass:true});}}
+  {const tr=addStatic(cx-s-0.35,y+H,cz-s-0.35,cx+s+0.35,y+H+0.4,cz+s+0.35,trimMat);mkDest({rec:tr,meshes:[tr.mesh],hp:260,col:0x5b3f2c,mats:10});}
   const shp=new THREE.Shape();shp.moveTo(-s-0.75,0);shp.lineTo(s+0.75,0);shp.lineTo(0,s*0.6+0.7);shp.closePath();
   const roofM=new THREE.Mesh(new THREE.ExtrudeGeometry(shp,{depth:2*s+1.3,bevelEnabled:false}),rm);
-  roofM.position.set(cx,y+H+0.38,cz-s-0.65);roofM.castShadow=true;roofM.receiveShadow=true;scene.add(roofM);
-  addStatic(cx+s*0.35,y+H+0.4,cz-s*0.5,cx+s*0.35+1,y+H+s*0.6+1.6,cz-s*0.5+1,trimMat);
+  roofM.position.set(cx,y+H+0.38,cz-s-0.65);roofM.castShadow=true;roofM.receiveShadow=true;scene.add(roofM);{const bb=boxOf(roofM);mkDest({min:bb.min,max:bb.max,meshes:[roofM],hp:220,col:roof,mats:10});}
+  {const ch=addStatic(cx+s*0.35,y+H+0.4,cz-s*0.5,cx+s*0.35+1,y+H+s*0.6+1.6,cz-s*0.5+1,trimMat);mkDest({rec:ch,meshes:[ch.mesh],hp:120,col:0x5b3f2c,mats:6});}
   for(const [px,pz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.55,H+0.6,0.55),trimMat);post.position.set(cx+px*(s-0.2),y+H/2-0.3,cz+pz*(s-0.2));post.castShadow=true;scene.add(post);}
   const fl=new THREE.Mesh(new THREE.BoxGeometry(s*2-0.8,0.1,s*2-0.8),new THREE.MeshLambertMaterial({color:0x8a6a4a}));
   fl.position.set(cx,y+0.05,cz);fl.receiveShadow=true;scene.add(fl);
@@ -746,9 +770,9 @@ for(const p of POIS){
   for(let i=0;i<3;i++){const a=wr()*6.28,r=wr()*p.r*0.8;lootSpots.push({x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r,y:null});}
   for(let i=0;i<7;i++){const a=wr()*6.28,r=p.r*(0.35+wr()*0.6);const x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
     if(hs.some(h=>Math.abs(h.x-x)<h.s+2&&Math.abs(h.z-z)<h.s+2))continue;
-    if(wr()<0.5){addStatic(x-0.6,p.h,z-0.6,x+0.6,p.h+1.2,z+0.6,crateMat);if(wr()<0.4)addStatic(x-0.45,p.h+1.2,z-0.45,x+0.45,p.h+2.1,z+0.45,crateMat);}
-    else{const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.2,12),new THREE.MeshLambertMaterial({color:pick([0xc0392b,0x2e86c1,0x7d8c3a])}));bm.position.set(x,p.h+0.6,z);bm.castShadow=true;scene.add(bm);
-      statics.push({min:new V3(x-0.42,p.h,z-0.42),max:new V3(x+0.42,p.h+1.2,z+0.42)});}}
+    if(wr()<0.5){const c1=addStatic(x-0.6,p.h,z-0.6,x+0.6,p.h+1.2,z+0.6,crateMat);mkDest({rec:c1,meshes:[c1.mesh],hp:60,col:0xcaa070,mats:6});if(wr()<0.4){const c2=addStatic(x-0.45,p.h+1.2,z-0.45,x+0.45,p.h+2.1,z+0.45,crateMat);mkDest({rec:c2,meshes:[c2.mesh],hp:60,col:0xcaa070,mats:6});}}
+    else{const bc=pick([0xc0392b,0xc0392b,0x2e86c1,0x7d8c3a]);const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.2,12),new THREE.MeshLambertMaterial({color:bc}));bm.position.set(x,p.h+0.6,z);bm.castShadow=true;scene.add(bm);
+      const br={min:new V3(x-0.42,p.h,z-0.42),max:new V3(x+0.42,p.h+1.2,z+0.42)};statics.push(br);mkDest({rec:br,meshes:[bm],hp:45,col:bc,mats:4,boom:bc===0xc0392b});}}
 }
 for(let i=0;i<60;i++){
   for(let t=0;t<30;t++){const x=(wr()-0.5)*670,z=(wr()-0.5)*670;const h=terrainH(x,z);if(h<1.5||nearPOI(x,z,4))continue;chestSpots.push({x,z,y:h,rot:wr()*6.28});break;}
@@ -987,8 +1011,8 @@ function spawnChest(s){
   g.position.set(s.x,y,s.z);g.rotation.y=s.rot;scene.add(g);
   chests.push({mesh:g,pos:g.position,open:false,bonus:s.bonus||0.08});
 }
-const MSTAT={chests:0,builds:0};
-function openChest(c,f){if(f&&f.view&&f.view.i===0)MSTAT.chests++;
+const MSTAT={chests:0,builds:0,destroyed:0};
+function openChest(c,f){if(f&&f.view&&f.view.i===0){MSTAT.chests++;if(c.drop)MSTAT.drops=(MSTAT.drops||0)+1;}
   c.open=true;scene.remove(c.mesh);chests.splice(chests.indexOf(c),1);
   sfxAt('chest',c.pos);
   const items=lootItems(c.bonus);
@@ -1243,6 +1267,7 @@ function rayCast(o,d,maxT,ignore,noFighters){
     _bmn.set(p.x-0.28*K,p.y+1.66*K,p.z-0.28*K);_bmx.set(p.x+0.28*K,p.y+2.16*K,p.z+0.28*K);
     t=rayBox(o,d,_bmn,_bmx,best);if(t>=0&&t<best){best=t;kind='fighter';obj=f;head=true;}
   }
+  for(const p of DEST_PROPS){if(!p.alive)continue;const t=rayBox(o,d,p.min,p.max,best);if(t>=0&&t<best){best=t;kind='dest';obj=p;head=false;}}
   const tt=rayTerrain(o,d,best);if(tt>=0&&tt<best){best=tt;kind='terrain';obj=null;head=false;}
   return{t:best,kind,obj,head};
 }
@@ -1444,6 +1469,7 @@ function explode(c,owner,dmg,rad,label,bdmg){
   for(const b of builds.slice()){if(b.mesh.position.distanceTo(c)<rad*0.8+1.5)damageBuild(b,bdmg);}
   for(const b of beds)if(b.alive&&b.pos.distanceTo(c)<rad)damageBed(b,dmg*0.9,owner);
   for(const v of vehicles)if(v.alive&&v.pos.distanceTo(c)<rad+1.5)damageVehicle(v,dmg*1.4*(1-Math.min(1,v.pos.distanceTo(c)/(rad+1.5))*0.6),owner);
+  for(const p of DEST)if(p.alive&&p.c.distanceTo(c)<rad+1.6)damageDest(p,(bdmg||dmg)*1.3,owner);
   trees.forEach((t,ti)=>{if(t.alive&&!t.blocked&&Math.hypot(t.x-c.x,t.z-c.z)<rad*0.6&&Math.abs(t.y-c.y)<6){t.hp-=80;if(t.hp<=0){t.alive=false;setTreeVisible(ti,false);}}});
 }
 
@@ -2092,14 +2118,14 @@ function mergeStaticWorld(){
     const plain=key==='plain';const useUV=!plain&&list.every(m=>m.geometry.attributes.uv);
     let n=0;const geos=list.map(m=>{let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);n+=g.attributes.position.count;return g;});
     const P=new Float32Array(n*3),N=new Float32Array(n*3),C=plain?new Float32Array(n*3):null,U=useUV?new Float32Array(n*2):null;let o=0;
-    geos.forEach((g,i)=>{const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);
+    geos.forEach((g,i)=>{const c=g.attributes.position.count;list[i].userData.mref={off:o,count:c};P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);
       if(C){const col=list[i].material.color;for(let k=0;k<c;k++){C[(o+k)*3]=col.r;C[(o+k)*3+1]=col.g;C[(o+k)*3+2]=col.b;}}
       if(U)U.set(g.attributes.uv.array,o*2);o+=c;g.dispose();});
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));
     if(C)geo.setAttribute('color',new THREE.BufferAttribute(C,3));if(U)geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.computeBoundingSphere();
     const mat=plain?new THREE.MeshLambertMaterial({vertexColors:true}):key;
     const mm=new THREE.Mesh(geo,mat);mm.castShadow=list.some(m=>m.castShadow);mm.receiveShadow=true;mm.matrixAutoUpdate=false;
-    for(const m of list){scene.remove(m);mergedSrc.push(m);}scene.add(mm);
+    for(const m of list){scene.remove(m);mergedSrc.push(m);m.userData.mref.mesh=mm;}scene.add(mm);
   }
 }
 mergeStaticWorld();
@@ -2488,13 +2514,13 @@ function clearWorld(){
   for(const s of strikes)disposeStrike(s);strikes.length=0;
   for(const z of fallouts)scene.remove(z.mesh);fallouts.length=0;
   clearVehicles();clearProjectiles();if(bunker)setBunkerDoor(bunker,true,true);clearTeamBunkers();clearBoss();for(const v of views)closeShop(v);
-  trees.forEach((t,i)=>{if(t.blocked)return;if(!t.alive){t.alive=true;setTreeVisible(i,true);}t.hp=t.maxHp;});
+  trees.forEach((t,i)=>{if(t.blocked)return;if(!t.alive){t.alive=true;setTreeVisible(i,true);}t.hp=t.maxHp;});resetDest();clearDrops();
   rocks.forEach((r,i)=>{if(r.blocked)return;if(!r.alive){r.alive=true;setRockVisible(i,true);}r.hp=r.maxHp;});
   destroyViews();teams=[];clearArena();clearEvItems();
 }
 let matchSeq=0;
 function newMatch(){
-  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=MSTAT.streak=0;applyEventMods();
+  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=MSTAT.streak=MSTAT.destroyed=MSTAT.drops=0;applyEventMods();
   matchOver=false;humansDone=false;matchTime=0;suddenDone=false;botNukeT=30;
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
@@ -2647,6 +2673,7 @@ function shoot(f,aimDir,spreadMul){
     if(i<3)tracer(o,end,f.view?0xfff2a8:0xffc0a0);
     if(h.kind==='fighter'){if(hostile(f,h.obj)){const dmg=def.dmg*rm*(h.head?2:1);const res=damageFighter(h.obj,dmg,f,def.name,h.head,end);anyHit=true;head=head||h.head;killed=killed||res;
       for(let k=0;k<3;k++)spawnParticle(end.x,end.y,end.z,rnd(-2,2),rnd(0,3),rnd(-2,2),0xff3355,0.35);}}
+    else if(destHit(h)){const P=destHit(h);damageDest(P,def.dmg*rm*0.6,f,end);if(f.view&&P.alive)dmgNumber(f.view,end,def.dmg*rm*0.6,'#c8c8d8');}
     else if(h.kind==='build'){damageBuild(h.obj,def.dmg*rm);spawnParticle(end.x,end.y,end.z,rnd(-2,2),rnd(1,3),rnd(-2,2),0xb9824a,0.4);}
     else if(h.kind==='bed'){damageBed(h.obj,def.dmg*rm*0.25,f);}
     else if(h.kind==='vehicle'){damageVehicle(h.obj,def.dmg*rm*(h.obj.def.armored?0.35:0.8),f);for(let k=0;k<2;k++)spawnParticle(end.x,end.y,end.z,rnd(-2,2),rnd(1,3),rnd(-2,2),0xffd27a,0.25);}
@@ -2673,7 +2700,8 @@ function melee(f,aimDir){
     sfxAt('pick',f.pos,0.8);if(f.view)dmgNumber(f.view,end,gain,'#ffd23f');
     if(c.hp<=0){c.alive=false;if(h.kind==='tree')setTreeVisible(trees.indexOf(c),false);else setRockVisible(rocks.indexOf(c),false);
       for(let k=0;k<18;k++)spawnParticle(c.x+rnd(-1,1),c.y+rnd(0,4),c.z+rnd(-1,1),rnd(-3,3),rnd(2,6),rnd(-3,3),h.kind==='tree'?0x4a9a3a:0x9a9a9a,0.9);}
-  }else if(h.kind==='build'){damageBuild(h.obj,50);sfxAt('pick',f.pos,0.8);}
+  }else if(destHit(h)){const P=destHit(h);const gain=P.glass?0:(P.mats||8);if(gain&&MODE==='br'){f.mats=Math.min(999,f.mats+gain);if(f.view)dmgNumber(f.view,end,gain,'#ffd23f');}sfxAt('pick',f.pos,0.8);damageDest(P,P.glass?99:50,f,end);}
+  else if(h.kind==='build'){damageBuild(h.obj,50);sfxAt('pick',f.pos,0.8);}
   else if(h.kind==='bed'){damageBed(h.obj,45,f);sfxAt('pick',f.pos,0.8);}
   else if(h.kind==='vehicle'){damageVehicle(h.obj,25,f);sfxAt('pick',f.pos,0.8);}
   else if(h.kind==='fighter'&&hostile(f,h.obj)){const k=damageFighter(h.obj,WEAPONS.pickaxe.dmg,f,'Krumpáč',false,end);if(f.view)hitMarker(f.view,false,k);sfxAt('pick',f.pos,0.8);}
@@ -3191,6 +3219,7 @@ function updateStrikes(dt){
       }
       for(const b of builds.slice()){if(s.hitB.has(b))continue;const bc=b.mesh.position;const d=bc.distanceTo(c);if(d>R)continue;s.hitB.add(b);
         if(d<NUKE.mod)removeBuild(b,true);else if(d<NUKE.light)damageBuild(b,90);}
+      for(const p of DEST){if(!p.alive||s.hitB.has(p))continue;const d=p.c.distanceTo(c);if(d>R)continue;s.hitB.add(p);if(d<NUKE.mod)destroyDest(p,s.owner);else if(d<NUKE.light)damageDest(p,140,s.owner);}
       trees.forEach((tr,ti)=>{if(!tr.alive||s.hitB.has(tr))return;const d=Math.hypot(tr.x-c.x,tr.z-c.z);if(d>R)return;s.hitB.add(tr);
         if(d<NUKE.heavy){tr.alive=false;setTreeVisible(ti,false);spawnParticle(tr.x,tr.y+3,tr.z,rnd(-6,6),rnd(3,8),rnd(-6,6),0x3a2a1a,1.2,2);}});
       for(const v of vehicles){if(!v.alive||s.hitB.has(v))continue;const d=v.pos.distanceTo(c);if(d>R)continue;s.hitB.add(v);if(d<NUKE.light)damageVehicle(v,d<NUKE.heavy?3000:d<NUKE.mod?(v.def.armored?700:520):120,null);}
@@ -3586,6 +3615,7 @@ function drawMap(v,c,big){
   }
   for(const s of strikes){if(s.phase!=='count')continue;g.beginPath();g.arc(X(s.x),Z(s.z),NUKE.mod*k,0,6.283);g.fillStyle='rgba(255,40,40,.22)';g.fill();g.beginPath();g.arc(X(s.x),Z(s.z),NUKE.heavy*k,0,6.283);g.strokeStyle='#ff3a2a';g.lineWidth=2;g.stroke();}
   for(const z of fallouts){g.beginPath();g.arc(X(z.x),Z(z.z),z.r*k,0,6.283);g.fillStyle='rgba(125,255,90,.3)';g.fill();}
+  if(MODE==='br')for(const d of drops)if(d.g.parent){const s=big?7:5;g.fillStyle='#45b8ff';g.strokeStyle='#fff';g.lineWidth=2;g.fillRect(X(d.x)-s,Z(d.z)-s,2*s,2*s);g.strokeRect(X(d.x)-s,Z(d.z)-s,2*s,2*s);}
   // allies
   const me=v.f.alive?v.f:(v.spec&&v.spec.alive?v.spec:v.f);
   for(const f of fighters){if(f===me||!f.alive||f.state==='bus')continue;
@@ -3650,7 +3680,7 @@ function update(dt,now){
       if(bus.active){bus.t+=dt;const k=bus.t/bus.dur;bus.pos.lerpVectors(bus.a,bus.b,Math.min(1,k));bus.mesh.position.copy(bus.pos);bus.mesh.userData.prop.rotation.z+=dt*30;
         for(const f of fighters){if(f.state!=='bus')continue;if(f.view){if(k>=0.97)jumpOut(f);}else if(k>=f.dropFrac)jumpOut(f);}
         if(k>=1.08){bus.active=false;bus.mesh.visible=false;}}
-      updateStorm(dt);updateMarks(dt);if(VAR==='nuke')botNukes(dt);
+      updateStorm(dt);updateMarks(dt);updateDrops(dt);if(VAR==='nuke')botNukes(dt);
     }else updateGens(dt);
     for(const v of views)if(v.f.alive)humanUpdate(v,dt);
     for(const f of fighters){
@@ -3883,7 +3913,7 @@ const CHAL_POOL=[
   {id:'t10',t:'Dostaň se do top 10 v Battle royale',k:'top10',n:1},{id:'w1',t:'Vyhraj zápas',k:'wins',n:1},
   {id:'c5',t:'Otevři 5 truhel',k:'chests',n:5},{id:'c12',t:'Otevři 12 truhel',k:'chests',n:12},
   {id:'b20',t:'Postav 20 dílů',k:'builds',n:20},{id:'b60',t:'Postav 60 dílů',k:'builds',n:60},
-  {id:'bw1',t:'Odehraj zápas v Bedwars',k:'bw',n:1},{id:'s5',t:'Přežij celkem 10 minut',k:'surv',n:600},
+  {id:'bw1',t:'Odehraj zápas v Bedwars',k:'bw',n:1},{id:'d20',t:'Znič 20 objektů (zdi, okna, bedny…)',k:'destroyed',n:20},{id:'d60',t:'Znič 60 objektů',k:'destroyed',n:60},{id:'s5',t:'Přežij celkem 10 minut',k:'surv',n:600},
 ];
 // ---- big collectible skin collection (240 skins) and gold versions: they only drop rarely or are bought with tokens ----
 const C_ADJ=['Rychlý','Tichý','Divoký','Stříbrný','Temný','Zářivý','Bouřlivý','Mrazivý','Ohnivý','Lesní','Noční','Ranní','Kamenný','Nebeský','Mořský','Pouštní','Horský','Elektrický','Kosmický','Prastarý','Hbitý','Statečný','Tajemný','Bláznivý'];
@@ -3947,7 +3977,7 @@ const ACH_DEF=[
   {k:'items',n:'Sebrané eventové předměty',lv:[15,60,200,500],t:'Sběratel suvenýrů'},{k:'bw',n:'Zápasy Bedwars',lv:[3,15,40,100],t:'Strážce postele'},
   {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,240],t:'Velký sběratel'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
   {k:'lvl',n:'Úroveň',lv:[5,10,25,50,75,100],t:'Mistr ostrova'},{k:'emotes',n:'Zatančené tance',lv:[10,50,200],t:'Tanečník'},
-  {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'}];
+  {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'},{k:'destroyed',n:'Zničené objekty',lv:[25,100,500,1500,5000],t:'Demoliční četa'},{k:'drops',n:'Otevřené zásobovací balíky',lv:[1,5,20,50],t:'Lovec balíků'}];
 const ACH_TOK=[25,50,100,200,400,800];
 const ACH_TITLES=ACH_DEF.map(d=>({id:'tt-a-'+d.k,kind:'title',name:d.t,ach:true}));
 const LOGIN_R=[{tok:20},{tok:30},{tok:40},{tok:60},{tok:80},{tok:100},{tok:150,gtok:1}];
@@ -3981,8 +4011,8 @@ const PROG=(()=>{
     if(surv>=30)lines.push([`Přežití (${Math.floor(surv/60)}:${String(Math.floor(surv%60)).padStart(2,'0')})`,Math.round(surv*0.3)]);
     let place=0;if(MODE==='br'){place=won?1:(f.place||0);if(place&&place<=10&&!won)lines.push([`Umístění #${place}`,(11-place)*20]);}
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
-    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0};
-    for(const k of ['kills','games','top10','wins','chests','builds','bw','items'])P.st[k]=(P.st[k]||0)+(ev[k]||0);P.st.best=Math.max(P.st.best||0,kills);P.st.streak=Math.max(P.st.streak||0,MSTAT.streak||0);
+    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0,destroyed:MSTAT.destroyed||0,drops:MSTAT.drops||0};
+    for(const k of ['kills','games','top10','wins','chests','builds','bw','items','destroyed','drops'])P.st[k]=(P.st[k]||0)+(ev[k]||0);P.st.best=Math.max(P.st.best||0,kills);P.st.streak=Math.max(P.st.streak||0,MSTAT.streak||0);
     for(const c of P.daily.list){if(c.done)continue;const d=CHAL_POOL.find(x=>x.id===c.id);c.p=Math.min(d.n,c.p+(ev[d.k]||0));if(c.p>=d.n){c.done=true;lines.push(['Výzva: '+d.t,250]);}}
     const evr=awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
@@ -4282,6 +4312,29 @@ function showXP(res){
   el.innerHTML=h;el.hidden=false;
 }
 renderEventBanner();window.__evReady=true;
+// ---- supply drops: a crate on a balloon falls into the safe zone a few times per Battle royale match ----
+const drops=[];let dropN=0;
+const dropMat={crate:new THREE.MeshLambertMaterial({color:0x2f6fd8}),trim:new THREE.MeshLambertMaterial({color:0xffd23f,emissive:0x5a4a10}),ball:new THREE.MeshLambertMaterial({color:0xff4d8a,emissive:0x401020}),rope:new THREE.MeshBasicMaterial({color:0xeeeeee}),
+  beam:new THREE.MeshBasicMaterial({color:0x45b8ff,transparent:true,opacity:0.28,blending:THREE.AdditiveBlending,depthWrite:false})};
+function spawnDrop(){const cx=storm.tx!=null?storm.tx:storm.cx,cz=storm.tz!=null?storm.tz:storm.cz,R=Math.max(12,(storm.tr!=null?storm.tr:storm.r)*0.75);
+  let x=cx,z=cz,y=terrainH(x,z);for(let i=0;i<40;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*R;x=cx+Math.cos(a)*r;z=cz+Math.sin(a)*r;y=terrainH(x,z);if(y>1.5&&!statics.some(s=>x>s.min.x-2&&x<s.max.x+2&&z>s.min.z-2&&z<s.max.z+2))break;}
+  const g=new THREE.Group();const crate=new THREE.Group();g.add(crate);
+  const B=(w,h,d,m,px,py,pz,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(px,py,pz);o.castShadow=true;(par||crate).add(o);return o;};
+  B(1.5,1.2,1.5,dropMat.crate,0,0.6,0);B(1.6,0.18,1.6,dropMat.trim,0,0.2,0);B(1.6,0.18,1.6,dropMat.trim,0,1.0,0);B(0.2,1.25,1.6,dropMat.trim,0,0.6,0);
+  const ball=new THREE.Group();g.add(ball);const bs=new THREE.Mesh(new THREE.SphereGeometry(1.5,14,10),dropMat.ball);bs.position.y=5;bs.scale.y=1.15;ball.add(bs);
+  for(const [rx,rz] of [[-0.7,-0.7],[0.7,-0.7],[0.7,0.7],[-0.7,0.7]]){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,3.6,4),dropMat.rope);r.position.set(rx*0.6,3,rz*0.6);r.rotation.set(rz*0.18,0,-rx*0.18);ball.add(r);}
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,120,10,1,true),dropMat.beam);beam.position.y=60;g.add(beam);
+  g.position.set(x,y+85,z);scene.add(g);drops.push({g,ball,crate,beam,x,z,y,land:false,chest:null});
+  for(const v of views)announceView(v,'Zásobovací balík padá!','Modrý čtvereček na mapě · uvnitř je vzácná výbava');}
+function updateDrops(dt){if(MODE!=='br')return;
+  if(!matchOver&&dropN<4&&matchTime>75+dropN*85&&storm.state!=='final'){dropN++;spawnDrop();}
+  for(const d of drops){if(!d.g.parent)continue;
+    if(!d.land){d.g.position.y=Math.max(d.y,d.g.position.y-dt*6);d.g.rotation.y+=dt*0.5;d.crate.rotation.z=Math.sin(matchTime*1.7)*0.06;d.beam.position.y=60-(d.g.position.y-d.y);
+      if(d.g.position.y<=d.y){d.land=true;d.ball.visible=false;d.crate.visible=false;spawnChest({x:d.x,z:d.z,y:d.y,rot:0,bonus:0.6});d.chest=chests[chests.length-1];
+        d.chest.mesh.traverse(o=>{if(o.isMesh)o.material=o.material===chestTrim?dropMat.trim:dropMat.crate;});d.chest.drop=true;
+        for(let k=0;k<24;k++)spawnParticle(d.x,d.y+0.3,d.z,rnd(-4,4),rnd(0.5,2.5),rnd(-4,4),0xd8c8a0,0.9,1.6);sfxAt('build',d.g.position,1);}}
+    else if(!chests.includes(d.chest)){scene.remove(d.g);}}}
+function clearDrops(){for(const d of drops)scene.remove(d.g);drops.length=0;dropN=0;}
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
   if(!WITH_BOTS&&HUMANS===1)WITH_BOTS=true;
@@ -4313,7 +4366,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,EMOTES,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
