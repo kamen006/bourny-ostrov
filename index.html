@@ -236,6 +236,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .evM{text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:11px}
 .evNow{color:#ff9a2e;font-weight:700}
 .titleTag{font-size:12px;font-weight:700;color:#ff9a2e;background:rgba(255,154,46,.14);border-radius:6px;padding:2px 8px}
+.lockTabs{flex-wrap:wrap}.lockTabs button{padding:8px 10px;font-size:14px;white-space:nowrap;flex:1 1 auto}
 .lockTabs button small{opacity:.7;font-weight:600}
 .skin.sel{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 .skin .tt{font-style:normal;color:#ff9a2e;font-size:13px}
@@ -255,6 +256,21 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .tokBox{display:flex;gap:8px;flex-wrap:wrap}
 .tok{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;color:var(--dim)}.tok b{color:var(--fg)}
 .tok.gold{border-color:rgba(255,210,63,.6)}.tok.gold b{color:var(--accent)}
+.pfBox{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.pfS{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column}.pfS b{font:700 20px var(--display);color:var(--accent)}.pfS span{font-size:11px;color:var(--dim)}
+.achCard{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.achCard.done{border-color:#4be37f}.achT{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.achSt{display:flex;gap:3px}.achSt i{width:9px;height:9px;border-radius:50%;background:#3a3550}.achSt i.on{background:#4be37f}
+.achBar{height:7px;border-radius:4px;background:#2a2540;overflow:hidden}.achBar i{display:block;height:100%;background:linear-gradient(90deg,#4be37f,#ffd23f)}
+.achI{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.dailyBox{margin:8px 0;padding:10px 12px;border-radius:14px;border:2px solid #ffd23f55;background:linear-gradient(135deg,#2a2210cc,#1a1530cc)}
+.dlHead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13px}.dlHead>b{color:#ffd23f;font-size:15px}.dlHead span{color:var(--dim)}.dlHead span b{color:#ffd23f}
+.dlDays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.dlD{border:1px solid var(--line);border-radius:9px;padding:5px 2px;text-align:center;display:flex;flex-direction:column;font-size:11px;color:var(--dim);background:var(--panel)}
+.dlD b{font-size:18px}.dlD.got{border-color:#ffd23f88;color:#ffd23f}.dlD.now{box-shadow:0 0 0 2px #ffd23f;background:#3a2e10}
+#end .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#end .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:cfall linear infinite}
+@keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
 .shopHead{grid-column:1/-1;font-weight:700;color:var(--accent);font-size:14px;margin-top:4px}
 .note{font-size:13px;color:var(--dim);margin:0}
 #pause,#end,#nukeInfo,#bunkerInfo{background:rgba(12,9,24,.8);backdrop-filter:blur(3px)}
@@ -293,6 +309,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
     <div class="card">
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
       <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span><span class="titleTag" id="titleTag" hidden></span></div><span class="st" id="acctStats"></span></div>
+      <div class="dailyBox" id="dailyBox" hidden></div>
       <div class="evBanner" id="eventBanner" hidden></div>
       <div class="modes" id="modeSel">
         <button class="mode on" data-m="br"><b>Battle royale</b><span>Výsadek ze vzducholodi, 11 druhů zbraní, džípy, čtyřkolky, tank a protiatomový kryt. Bouře se stahuje, vyhraje poslední na ostrově.</span></button>
@@ -325,6 +342,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>1–5</kbd>zbraně</div>
           <div><kbd>Q</kbd>stavění: <kbd>F</kbd>stěna <kbd>X</kbd>podlaha <kbd>C</kbd>rampa</div>
           <div><kbd>H</kbd>lékárnička <kbd>G</kbd>štít</div>
+          <div><kbd>B</kbd>tanec (vyber si ho v Šatně)</div>
           <div><kbd>N</kbd>atomový úder <kbd>M</kbd>mapa, ve vzducholodi označí místo dopadu</div>
           <div><kbd>E</kbd>vozidlo, dveře krytu, obchod v Bedwars</div>
           <div><kbd>Q</kbd>stavění: dole se ukáže lišta, <kbd>1</kbd>–<kbd>3</kbd> díl, <kbd>4</kbd>–<kbd>6</kbd> materiál (nebo <kbd>T</kbd>)</div>
@@ -339,6 +357,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>,</kbd><kbd>.</kbd>zbraně</div>
           <div><kbd>P</kbd>stavění (opakovaně mění díl)</div>
           <div><kbd>9</kbd>lékárnička <kbd>0</kbd>štít</div>
+          <div><kbd>7</kbd>tanec · na ovladači šipka dolů</div>
           <div><kbd>Backspace</kbd>atomový úder <kbd>Ů</kbd>mapa</div>
           <div><kbd>O</kbd>vozidlo a dveře krytu, <kbd>I J K L</kbd>řízení</div>
           <div><b>Dva ovladače:</b> zvol 2 hráče, 1. ovladač ovládá Hráče 1, 2. ovladač Hráče 2.</div>
@@ -1069,9 +1088,11 @@ function addPickStyle(g,P){const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THRE
 // skin (optional): {suit,pants,light,visor,acc:[...],accCol,glow} – colours and head/back accessories, see SKINS in tail.js
 function makeCharacter(color,skin){
   const g=new THREE.Group();const S=skin||{};const sc=S.suit!=null?S.suit:color;
-  const suit=new THREE.MeshLambertMaterial({color:sc});if(S.glow)suit.emissive=new THREE.Color(sc).multiplyScalar(0.35);
-  const c2=S.pants!=null?new THREE.Color(S.pants):new THREE.Color(sc).multiplyScalar(0.55);const pants=new THREE.MeshLambertMaterial({color:c2});
-  const c3=S.light!=null?new THREE.Color(S.light):new THREE.Color(sc).lerp(new THREE.Color(0xffffff),0.45);const light=new THREE.MeshLambertMaterial({color:c3});
+  // gold skins use shiny metal (Phong with a strong warm highlight) instead of matte paint
+  const MM=S.shiny?(c,e)=>new THREE.MeshPhongMaterial({color:c,specular:0xffffff,shininess:38,emissive:new THREE.Color(c).multiplyScalar(e*0.4)}):c=>new THREE.MeshLambertMaterial({color:c});
+  const suit=MM(sc,0.18);if(S.glow&&!S.shiny)suit.emissive=new THREE.Color(sc).multiplyScalar(0.35);
+  const c2=S.pants!=null?new THREE.Color(S.pants):new THREE.Color(sc).multiplyScalar(0.55);const pants=MM(c2,0.1);
+  const c3=S.light!=null?new THREE.Color(S.light):new THREE.Color(sc).lerp(new THREE.Color(0xffffff),0.45);const light=MM(c3,0.25);
   const visorMat=S.visor!=null?new THREE.MeshLambertMaterial({color:S.visor,emissive:new THREE.Color(S.visor).multiplyScalar(0.45)}):VISOR0;
   const box=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(par||g).add(m);return m;};
   const hipL=new THREE.Group();hipL.position.set(-0.17,0.85,0);g.add(hipL);box(bgeo.leg,pants,0,-0.3,0,hipL);box(bgeo.boot,darkMat,0,-0.72,-0.04,hipL);
@@ -1092,7 +1113,8 @@ function makeCharacter(color,skin){
   for(const sx of [-1.2,1.2]){const s=new THREE.Mesh(bgeo.strut,darkMat);s.position.set(sx*0.55,-1,0);s.rotation.z=sx*0.25;glider.add(s);}
   glider.visible=false;
   if(S.acc)addAccessories(g,S.acc,S.accCol!=null?S.accCol:c3.getHex(),sc);
-  g.userData={hipL,hipR,shL,shR,gun,gunKey:'',pickG,glider};
+  if(S.shiny){const sp=new THREE.Group();const sm=new THREE.MeshBasicMaterial({color:0xfff6d0});for(let k=0;k<7;k++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.06,0),sm);const a=k/7*6.28;m.position.set(Math.cos(a)*0.62,0.4+k*0.28,Math.sin(a)*0.62);sp.add(m);}g.add(sp);g.userData_sparkle=sp;}
+  g.userData={hipL,hipR,shL,shR,gun,gunKey:'',pickG,glider,sparkle:g.userData_sparkle||null};delete g.userData_sparkle;
   return g;
 }
 function M_wood(){return gunMats.wood;}
@@ -2472,7 +2494,7 @@ function clearWorld(){
 }
 let matchSeq=0;
 function newMatch(){
-  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=0;applyEventMods();
+  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=MSTAT.streak=0;applyEventMods();
   matchOver=false;humansDone=false;matchTime=0;suddenDone=false;botNukeT=30;
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
@@ -2753,7 +2775,9 @@ function kill(t,src,wname){
   const me=!!(src&&src.view)||!!t.view;
   if(src&&src!==t)addFeed(src.name,t.name,wname||'',{me,fin:fin&&MODE==='bw'});
   else addFeed(null,t.name,wname||'podlehl bouři',{me,fin:fin&&MODE==='bw'});
-  if(src&&src.view&&src!==t){sfxAt('elim',src.pos,1);announceView(src.view,'Vyřazen: '+t.name,'');}
+  if(src&&src!==t&&hostile(src,t)){src.streak=matchTime-(src.lastKillT==null?-99:src.lastKillT)<8?(src.streak||1)+1:1;src.lastKillT=matchTime;if(src.view&&src.view.i===0)MSTAT.streak=Math.max(MSTAT.streak||0,src.streak);}
+  if(src&&src.view&&src!==t){sfxAt('elim',src.pos,1);const SN=['','','DVOJITÉ VYŘAZENÍ!','TROJITÉ VYŘAZENÍ!','ČTYŘNÁSOBNÉ VYŘAZENÍ!','NEZASTAVITELNÝ!'];const MK={5:'NA RÁNĚ! 5 vyřazení',10:'ŘÁDÍŠ! 10 vyřazení',15:'LEGENDA ZÁPASU! 15 vyřazení',20:'BOUŘE V LIDSKÉ PODOBĚ! 20 vyřazení'};
+    if(src.streak>=2){announceView(src.view,SN[Math.min(src.streak,5)],'Vyřazen: '+t.name);sfxAt('chest',src.pos,0.6);}else if(MK[src.kills]&&hostile(src,t))announceView(src.view,MK[src.kills],'Vyřazen: '+t.name);else announceView(src.view,'Vyřazen: '+t.name,'');}
   if(t.view)onHumanDown(t,src,fin);
   if(MODE==='br')checkSquadWipe(t);
   checkEnd();
@@ -2799,7 +2823,9 @@ function endMatch(w){
   matchOver=true;winners=w;
   for(const f of w)if(MODE==='br')f.place=1;
   const hw=w.filter(f=>f.view);
-  if(hw.length){announce(MODE==='br'?'#1 VÍTĚZSTVÍ':'VÍTĚZSTVÍ!',hw.map(f=>f.name).join(' a ')+' vyhrál'+(hw.length>1?'i':''));sfxAt('chest',hw[0].pos,1);}
+  if(hw.length){announce(MODE==='br'?'#1 VÍTĚZSTVÍ':'VÍTĚZSTVÍ!',hw.map(f=>f.name).join(' a ')+' vyhrál'+(hw.length>1?'i':''));sfxAt('chest',hw[0].pos,1);
+    const CC=[0xffd23f,0xff4d8a,0x2fd3c7,0x7ad04a,0xb85cff,0xffffff];for(const f of hw)for(let k=0;k<180;k++)spawnParticle(f.pos.x+rnd(-4,4),f.pos.y+3+rnd(0,5),f.pos.z+rnd(-4,4),rnd(-3,3),rnd(1,7),rnd(-3,3),CC[k%6],2.6,1.5);}
+  for(const f of w)if(f.alive&&f.state==='ground'&&!f.vehicle&&!f.down){f.emote={id:f.view?(PROG.data.emote||'e-dance'):pick(BOT_DANCES),t:0};if(f.view){f.view.yaw=f.yaw+Math.PI;f.view.pitch=-0.18;}}
   else if(w.length)announce('Konec zápasu','Vyhrál '+(MODE==='bw'?'tým '+w[0].team.name:w[0].name));
   const ms=matchSeq;setTimeout(()=>{if(ms===matchSeq)showEnd(w);},2400);
 }
@@ -2814,6 +2840,8 @@ function showEnd(w){
     const l=views[0].f.lastHitBy;
     sub=w&&w.length?('Vyhrál '+(MODE==='bw'?'tým '+w[0].team.name:w[0].name)+'.'):(views.length===1&&l?`Vyřadil tě ${l.name}.`:'Zápas pokračuje bez vás.');}
   $('endTitle').textContent=title;$('endTitle').className='big '+cls;$('endSub').textContent=sub;
+  {let cf=$('end').querySelector('.confetti');if(cf)cf.remove();if(cls==='win'){cf=document.createElement('div');cf.className='confetti';const CC=['#ffd23f','#ff4d8a','#2fd3c7','#7ad04a','#b85cff','#fff'];
+    cf.innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${CC[i%6]};animation-duration:${(2.5+Math.random()*3).toFixed(2)}s;animation-delay:${(-Math.random()*5).toFixed(2)}s"></i>`).join('');$('end').prepend(cf);}}
   const t=`${Math.floor(matchTime/60)}:${String(Math.floor(matchTime%60)).padStart(2,'0')}`;
   $('endStats').innerHTML=views.map(v=>{const f=v.f;const pl=MODE==='br'?`<div><b>#${f.alive?1:f.place}</b>umístění</div>`:`<div><b>${f.team.name}</b>tým</div>`;
     return `<div class="pl">${views.length>1?`<h4>${esc(f.name)}</h4>`:''}${pl}<div><b>${f.kills}</b>vyřazení</div><div><b>${t}</b>čas</div></div>`;}).join('');
@@ -3208,8 +3236,8 @@ function updateFallout(dt){
 // ================= input =================
 const keys={};let mouseL=false,mouseR=false;
 const SENS=0.0022;
-const P1KEYS={Digit1:['slot',0],Digit2:['slot',1],Digit3:['slot',2],Digit4:['slot',3],Digit5:['slot',4],Digit6:['slot',5],KeyQ:['build'],KeyF:['btype','wall'],KeyX:['btype','floor'],KeyC:['btype','ramp'],KeyR:['reload'],KeyE:['interact'],KeyH:['heal'],KeyG:['shield'],KeyN:['nuke'],KeyM:['map'],KeyT:['bmat']};
-const P2KEYS={Comma:['next',-1],Period:['next',1],KeyP:['buildCycle'],KeyO:['interact'],KeyU:['reload'],Digit9:['heal'],Digit0:['shield'],Backspace:['nuke'],Semicolon:['map'],Digit8:['bmat']};
+const P1KEYS={Digit1:['slot',0],Digit2:['slot',1],Digit3:['slot',2],Digit4:['slot',3],Digit5:['slot',4],Digit6:['slot',5],KeyQ:['build'],KeyF:['btype','wall'],KeyX:['btype','floor'],KeyC:['btype','ramp'],KeyR:['reload'],KeyE:['interact'],KeyH:['heal'],KeyG:['shield'],KeyN:['nuke'],KeyM:['map'],KeyT:['bmat'],KeyB:['emote']};
+const P2KEYS={Comma:['next',-1],Period:['next',1],KeyP:['buildCycle'],KeyO:['interact'],KeyU:['reload'],Digit9:['heal'],Digit0:['shield'],Backspace:['nuke'],Semicolon:['map'],Digit8:['bmat'],Digit7:['emote']};
 addEventListener('keydown',e=>{
   const inGame=started&&!paused&&$('end').hidden;
   if(inGame&&['Space','Tab','Backspace','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ'].includes(e.code))e.preventDefault();
@@ -3295,7 +3323,7 @@ function gatherInput(v,dt){
     jump=jump||B(0);fireB=fireB||B(7);ads=ads||B(6);sprint=sprint||B(10);
     const E=i=>B(i)&&!v.padPrev[i];
     if(started&&!paused){if(E(2))viewAction(v,'xbtn');if(E(3))viewAction(v,'next',1);if(E(1))viewAction(v,'buildCycle');if(E(4))viewAction(v,'heal');if(E(5))viewAction(v,'shield');
-      if(E(12))viewAction(v,'nuke');if(E(8))viewAction(v,'map');if(E(14))viewAction(v,'next',-1);if(E(15))viewAction(v,'next',1);}
+      if(E(12))viewAction(v,'nuke');if(E(8))viewAction(v,'map');if(E(14))viewAction(v,'next',-1);if(E(15))viewAction(v,'next',1);if(E(13))viewAction(v,'emote');}
     if(E(9)&&started&&$('end').hidden)togglePause();
     v.padPrev=gp.buttons.map((b,i)=>B(i));
   }
@@ -3334,6 +3362,7 @@ function viewAction(v,act,arg){
     case 'heal':startUse(p,'med');break;
     case 'shield':startUse(p,'shield');break;
     case 'nuke':tryNuke(v);break;
+    case 'emote':if(p.state==='ground'&&!p.vehicle&&!p.useKind){if(p.emote){p.emote=null;break;}const em=EMOTES.find(e=>e.id===PROG.data.emote);p.emote={id:PROG.has(em)?em.id:'e-wave',t:0};v.build=false;v.yaw=p.yaw+Math.PI;v.pitch=-0.18;PROG.data.st.emotes=(PROG.data.st.emotes||0)+1;}break;
   }
 }
 function findInteract(p){
@@ -3376,6 +3405,7 @@ function humanUpdate(v,dt){
     return;
   }
   p.pitch=v.pitch;
+  if(p.emote&&(I.mx||I.mz||I.fire||I.jump||I.ads||v.build||p.state!=='ground'||p.vehicle||p.down))p.emote=null;
   if(p.vehicle){
     const veh=p.vehicle;if(p.seat!==0)p.yaw=v.yaw;
     if(p.reloadT>0){p.reloadT-=dt;if(p.reloadT<=0){p.reloadT=0;finishReload(p);}}
@@ -3385,7 +3415,7 @@ function humanUpdate(v,dt){
       else if(veh.def.shoot.includes(p.seat)&&p.weapon.kind!=='pickaxe'){const mo=muzzle(p);_ad.copy(v.aim).sub(mo).normalize();fire(p,_ad,1.5);}}
     return;
   }
-  p.yaw=v.yaw;
+  if(!p.emote)p.yaw=v.yaw;
   if(p.state==='bus'){p.pos.copy(bus.pos);if(I.jumpEdge&&bus.active)jumpOut(p);return;}
   const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),rx=Math.cos(p.yaw),rz=-Math.sin(p.yaw);
   const ix=fx*I.mz+rx*I.mx,iz=fz*I.mz+rz*I.mx;
@@ -3419,7 +3449,10 @@ function animateFighter(f,dt){
   if(f.down){u.glider.visible=false;f.mesh.rotation.x=-1.3;f.walk+=dt*sp*3;const s=Math.sin(f.walk)*0.5;u.shL.rotation.set(2.6+s,0,-0.2);u.shR.rotation.set(2.6-s,0,0.2);u.hipL.rotation.x=s*0.5;u.hipR.rotation.x=-s*0.5;u.gun.visible=false;u.pickG.visible=false;return;}
   if(f.state==='fall'){u.glider.visible=false;f.mesh.rotation.x=-0.9;u.shL.rotation.set(0,0,-1.3);u.shR.rotation.set(0,0,1.3);u.hipL.rotation.x=0.3;u.hipR.rotation.x=0.3;u.gun.visible=false;u.pickG.visible=false;return;}
   if(f.state==='glide'){u.glider.visible=true;f.mesh.rotation.x=0;u.shL.rotation.set(0,0,-2.6);u.shR.rotation.set(0,0,2.6);u.hipL.rotation.x=0.2;u.hipR.rotation.x=-0.1;u.gun.visible=false;u.pickG.visible=false;return;}
-  u.glider.visible=false;f.mesh.rotation.x=0;
+  if(u.sparkle)u.sparkle.rotation.y+=dt*1.6;
+  if(f.emote){f.emote.t+=dt;if(f.emote.t>(f.view?14:30)||(!f.view&&sp>2.5)||f.state!=='ground')f.emote=null;}
+  if(f.emote){u.glider.visible=false;u.gun.visible=false;u.pickG.visible=false;emotePose(f.mesh,u,f.emote.id,f.emote.t);emoteFx(f,f.emote.id,dt);return;}
+  u.glider.visible=false;f.mesh.rotation.x=0;f.mesh.rotation.z=0;
   f.walk+=dt*sp*1.6;const sw=Math.sin(f.walk)*Math.min(1,sp/6)*0.7;
   u.hipL.rotation.x=sw;u.hipR.rotation.x=-sw;
   const isPick=f.weapon.kind==='pickaxe';
@@ -3588,6 +3621,7 @@ function updateCam(v,dt){
     const scoped=ads&&own.weapon.kind==='sniper';v.scoped=scoped;
     let dist=air?9:ads?2.3:4.4,side=air?0:0.85,up=air?1.5:0.35;
     if(!isOwn){dist=6;side=0;up=1;}
+    if(target.emote&&!scoped){dist=5.2;side=0;up=0.2;}
     if(target.vehicle){const vd=target.vehicle.def;dist=vd.armored?11:8.5;side=0;up=vd.armored?2.6:1.9;}
     if(scoped){dist=0;side=0;up=0.05;}
     _head.set(target.pos.x,target.pos.y+1.65,target.pos.z);
@@ -3866,7 +3900,7 @@ const COLL=[];
   const c=new THREE.Color().setHSL(hue,sat,lig),c2=new THREE.Color().setHSL((hue+0.5+R()*0.2)%1,0.7,0.55);
   const acc=[C_HEAD[Math.floor(R()*C_HEAD.length)]];if(r>=2)acc.push(C_BACK[Math.floor(R()*C_BACK.length)]);if(r>=3&&R()<0.7)acc.push(C_FACE[Math.floor(R()*C_FACE.length)]);if(r>=4)acc.push('aura');if(r>=5&&!acc.includes('wings'))acc.push('stars');
   COLL.push({id:'c'+COLL.length,kind:'skin',coll:true,name,r,suit:c.getHex(),pants:c.clone().multiplyScalar(0.5).getHex(),light:c2.getHex(),visor:new THREE.Color().setHSL(R(),0.9,0.6).getHex(),acc,accCol:c2.getHex(),glow:r>=5,price:C_PRICE[r]});}}
-function goldOf(s,extra){return Object.assign({},s,{id:s.id+'-z',name:s.name+' (zlatý)',gold:true,coll:false,suit:0xffd23f,pants:0xb08a1a,light:0xfff4c0,visor:0x2a1a0a,accCol:0xffd23f,glow:true,
+function goldOf(s,extra){return Object.assign({},s,{id:s.id+'-z',name:s.name+' (zlatý)',gold:true,shiny:true,coll:false,suit:0xe0a81a,pants:0x8a6410,light:0xfff0a8,visor:0x2a1a0a,accCol:0xffcf3a,glow:true,
   acc:(s.acc||[]).includes('aura')?s.acc:(s.acc||[]).concat(['aura']),r:5,base:s.id,gprice:G_PRICE(s.r||1)},extra||{});}
 const GOLD=SKINS.slice(1).map(s=>goldOf(s)).concat(COLL.filter(s=>s.r>=4).slice(0,23).map(s=>goldOf(s)));
 // ---- cosmetics you can earn by level (event ones are generated below) ----
@@ -3875,18 +3909,66 @@ const LEVEL_PICKS=[{id:'',name:'Základní krumpáč',lvl:1,d:null},{id:'pk-gold
 const LEVEL_GLIDERS=[{id:'',name:'Kluzák v barvě obleku',lvl:1,d:null},{id:'gl-sky',name:'Nebeský kluzák',lvl:3,d:{c:0x8ad8ff,e:0xffffff,stripe:1}},
   {id:'gl-flame',name:'Plamenný kluzák',lvl:22,d:{c:0x2a1a18,e:0xff7a1a,stripe:1,glow:1}},{id:'gl-royal',name:'Královský kluzák',lvl:55,d:{c:0x5a2ad0,e:0xffd23f,stripe:1,glow:1}}];
 const LEVEL_TITLES=[{id:'',name:'Bez titulu',lvl:1},{id:'tt-fighter',name:'Bojovník',lvl:10},{id:'tt-vet',name:'Veterán ostrova',lvl:25},{id:'tt-legend',name:'Legenda',lvl:50},{id:'tt-king',name:'Pán bouře',lvl:100}];
+// ---- emotes (dances): earned by level or bought with tokens; P1 key B, P2 key 7, controller D-pad down ----
+const EMOTES=[{id:'e-wave',name:'Mávání',lvl:1,ic:'👋'},{id:'e-dance',name:'Ostrovní tanec',lvl:2,ic:'💃'},{id:'e-robot',name:'Robot',lvl:8,ic:'🤖'},
+  {id:'e-swing',name:'Kyvadlo',lvl:16,ic:'🕺'},{id:'e-jump',name:'Skákací radost',lvl:28,ic:'🤸'},{id:'e-spin',name:'Piruetka',lvl:40,ic:'🌀'},
+  {id:'e-flex',name:'Siláček',lvl:60,ic:'💪'},{id:'e-disco',name:'Disko horečka',lvl:80,ic:'🪩'},
+  {id:'e-chicken',name:'Kuřecí tanec',buy:true,price:300,ic:'🐔'},{id:'e-sit',name:'Odpočinek u ohně',buy:true,price:450,ic:'🔥'},
+  {id:'e-slide',name:'Klouzavý krok',buy:true,price:800,ic:'👟'},{id:'e-storm',name:'Tanec bouře',buy:true,price:1500,ic:'⚡'},
+  {id:'e-gold',name:'Zlatý déšť',buy:true,gprice:4,ic:'🥇'}].map(e=>Object.assign(e,{kind:'emote'}));
+const BOT_DANCES=['e-dance','e-robot','e-swing','e-jump','e-disco','e-chicken'];
+function emotePose(m,u,id,t){
+  const S=Math.sin,A=Math.abs;u.hipL.rotation.set(0,0,0);u.hipR.rotation.set(0,0,0);u.shL.rotation.set(0,0,-0.08);u.shR.rotation.set(0,0,0.08);m.rotation.x=0;m.rotation.z=0;
+  if(id==='e-wave'){u.shR.rotation.set(0,0,2.5+S(t*9)*0.4);}
+  else if(id==='e-dance'){const s=S(t*6);m.position.y+=A(s)*0.12;m.rotation.z=S(t*3)*0.14;u.shL.rotation.set(0.4,0,-1.3-s*0.8);u.shR.rotation.set(0.4,0,1.3-s*0.8);u.hipL.rotation.x=Math.max(0,s)*0.7;u.hipR.rotation.x=Math.max(0,-s)*0.7;}
+  else if(id==='e-robot'){const q=Math.floor(t*4)%4;u.shL.rotation.set([1.57,0,1.57,0.8][q],0,0);u.shR.rotation.set([0,1.57,0.8,1.57][q],0,0);m.rotation.y+=[0,0.35,0,-0.35][q];u.hipL.rotation.x=q===1?0.4:0;u.hipR.rotation.x=q===3?0.4:0;}
+  else if(id==='e-swing'){const s=S(t*7);u.shL.rotation.set(0.35*Math.sign(s),0,-0.35+s*0.7);u.shR.rotation.set(-0.35*Math.sign(s),0,0.35+s*0.7);m.rotation.z=-s*0.13;u.hipL.rotation.z=-s*0.15;u.hipR.rotation.z=-s*0.15;}
+  else if(id==='e-jump'){const ph=(t*1.8)%1,h=S(ph*Math.PI);m.position.y+=h*1.0;u.shL.rotation.set(0,0,-0.6-h*2.2);u.shR.rotation.set(0,0,0.6+h*2.2);u.hipL.rotation.x=h*1.1;u.hipR.rotation.x=h*1.1;}
+  else if(id==='e-spin'){m.rotation.y+=t*8;u.shL.rotation.set(0,0,-1.55);u.shR.rotation.set(0,0,1.55);u.hipL.rotation.x=1.0;}
+  else if(id==='e-flex'){const p=A(S(t*4));u.shL.rotation.set(0,0,-1.6);u.shR.rotation.set(0,0,1.6);u.shL.rotation.x=-p*0.5;u.shR.rotation.x=-p*0.5;m.position.y-=p*0.05;u.hipL.rotation.z=0.15;u.hipR.rotation.z=-0.15;}
+  else if(id==='e-disco'){const k=Math.floor(t*2)%2;u.shR.rotation.set(k?0:0.6,0,k?2.7:0.35);u.shL.rotation.set(0,0,k?-0.2:-0.6);m.rotation.z=(k?0.1:-0.1);u.hipL.rotation.x=k?0.5:0;m.rotation.y+=S(t*2)*0.3;}
+  else if(id==='e-chicken'){const s=A(S(t*10));u.shL.rotation.set(0.3,0,-0.3-s*0.8);u.shR.rotation.set(0.3,0,0.3+s*0.8);m.rotation.x=0.25+S(t*10)*0.08;u.hipL.rotation.x=Math.max(0,S(t*5))*0.8;u.hipR.rotation.x=Math.max(0,-S(t*5))*0.8;}
+  else if(id==='e-sit'){m.position.y-=0.5;u.hipL.rotation.x=1.5;u.hipR.rotation.x=1.5;u.shL.rotation.set(1.0+S(t*2)*0.1,0,0.2);u.shR.rotation.set(1.0+S(t*2)*0.1,0,-0.2);}
+  else if(id==='e-slide'){const s=S(t*2.4);m.translateZ(s*0.7);u.hipL.rotation.x=S(t*7)*0.55;u.hipR.rotation.x=-S(t*7)*0.55;u.shL.rotation.set(-S(t*7)*0.4,0,-0.3);u.shR.rotation.set(S(t*7)*0.4,0,0.3);m.rotation.z=s*0.08;}
+  else if(id==='e-storm'){m.rotation.y+=t*3;m.position.y+=0.25+S(t*4)*0.15;u.shL.rotation.set(0,0,-2.7);u.shR.rotation.set(0,0,2.7);u.hipL.rotation.x=0.3;u.hipR.rotation.x=-0.2;}
+  else if(id==='e-gold'){u.shL.rotation.set(0,0,-2.4-S(t*5)*0.2);u.shR.rotation.set(0,0,2.4+S(t*5)*0.2);m.position.y+=A(S(t*5))*0.08;}
+}
+function emoteFx(f,id,dt){const p=f.pos;if(Math.random()>dt*30)return;
+  if(id==='e-sit'){const fx=p.x-Math.sin(f.yaw)*1.2,fz=p.z-Math.cos(f.yaw)*1.2;spawnParticle(fx+rnd(-0.2,0.2),p.y+0.1,fz+rnd(-0.2,0.2),rnd(-0.3,0.3),rnd(1,2.4),rnd(-0.3,0.3),Math.random()<0.5?0xff7a1a:0xffd23f,0.6,0.7);}
+  else if(id==='e-storm'){const a=Math.random()*6.28;spawnParticle(p.x+Math.cos(a)*1.3,p.y+rnd(0.2,2.6),p.z+Math.sin(a)*1.3,0,rnd(0,1),0,Math.random()<0.5?0x7ff3ff:0xb85cff,0.5,0.7);}
+  else if(id==='e-gold'){spawnParticle(p.x+rnd(-1.5,1.5),p.y+3.6,p.z+rnd(-1.5,1.5),0,-2.5,0,0xffd23f,1.1,0.8);}
+  else if(id==='e-disco'){const a=Math.random()*6.28;spawnParticle(p.x+Math.cos(a)*2,p.y+0.1,p.z+Math.sin(a)*2,0,0.3,0,[0xff2a8a,0x2fd3c7,0xffd23f,0xb85cff][Math.floor(Math.random()*4)],0.5,0.9);}}
+// ---- achievements: lifetime goals with tokens, the last level of each also gives a gold token and a title ----
+const ACH_DEF=[
+  {k:'kills',n:'Vyřazení',lv:[10,50,100,250,500,1000],t:'Nemilosrdný'},{k:'wins',n:'Výhry',lv:[1,5,10,25,50,100],t:'Šampion ostrova'},
+  {k:'games',n:'Odehrané zápasy',lv:[5,25,50,100,250,500],t:'Věrný ostrovan'},{k:'top10',n:'Umístění v top 10',lv:[3,10,25,50,100],t:'Přeživší'},
+  {k:'best',n:'Vyřazení v jednom zápase',lv:[3,5,8,12,16],t:'Stroj na vyřazení'},{k:'streak',n:'Série vyřazení (do 8 s)',lv:[2,3,4,5],t:'Kombo mistr'},
+  {k:'chests',n:'Otevřené truhly',lv:[10,50,150,400,1000],t:'Lovec pokladů'},{k:'builds',n:'Postavené díly',lv:[100,500,2000,5000,10000],t:'Mistr stavitel'},
+  {k:'items',n:'Sebrané eventové předměty',lv:[15,60,200,500],t:'Sběratel suvenýrů'},{k:'bw',n:'Zápasy Bedwars',lv:[3,15,40,100],t:'Strážce postele'},
+  {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,240],t:'Velký sběratel'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
+  {k:'lvl',n:'Úroveň',lv:[5,10,25,50,75,100],t:'Mistr ostrova'},{k:'emotes',n:'Zatančené tance',lv:[10,50,200],t:'Tanečník'},
+  {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'}];
+const ACH_TOK=[25,50,100,200,400,800];
+const ACH_TITLES=ACH_DEF.map(d=>({id:'tt-a-'+d.k,kind:'title',name:d.t,ach:true}));
+const LOGIN_R=[{tok:20},{tok:30},{tok:40},{tok:60},{tok:80},{tok:100},{tok:150,gtok:1}];
 const PROG=(()=>{
   const key=()=>'bo_prog_'+((ACC.name()||'').toLowerCase()||'_host');
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
   let P=null;
   function load(){let d=null;try{d=JSON.parse(localStorage.getItem(key())||'null');}catch(e){}
-    P=Object.assign({lvl:1,xp:0,total:0,skin:'scout',pick:'',glider:'',title:'',owned:[],tok:0,gtok:0},d||{});P.owned=P.owned||[];ensureDaily();return P;}
+    P=Object.assign({lvl:1,xp:0,total:0,skin:'scout',pick:'',glider:'',title:'',emote:'e-wave',owned:[],tok:0,gtok:0,st:{},ach:[]},d||{});P.owned=P.owned||[];P.st=P.st||{};P.ach=P.ach||[];ensureDaily();return P;}
   function save(){try{localStorage.setItem(key(),JSON.stringify(P));}catch(e){}}
   function ensureDaily(){const t=today();if(P.daily&&P.daily.date===t)return;
     let h=0;for(const c of t+key())h=(h*31+c.charCodeAt(0))>>>0;const pool=CHAL_POOL.slice();const list=[];const kinds=new Set();
     while(list.length<3&&pool.length){h=(h*1103515245+12345)>>>0;const c=pool.splice(h%pool.length,1)[0];if(kinds.has(c.k))continue;kinds.add(c.k);list.push({id:c.id,p:0,done:false});}
     P.daily={date:t,list};save();}
-  const has=s=>!!s&&((s.ev||s.coll||s.gold)?P.owned.includes(s.id):(s.lvl||1)<=P.lvl);
+  const has=s=>!!s&&((s.ev||s.coll||s.gold||s.ach||s.buy)?P.owned.includes(s.id):(s.lvl||1)<=P.lvl);
+  function stat(k){if(k==='coll')return COLL.filter(c=>P.owned.includes(c.id)).length;if(k==='gold')return GOLD.filter(c=>P.owned.includes(c.id)).length+EVENTS.filter(e=>e.glow.gold&&P.owned.includes(e.glow.id)).length;if(k==='lvl')return P.lvl;if(k==='login')return P.login?P.login.days||0:0;return P.st[k]||0;}
+  function checkAch(){const got=[];for(const d of ACH_DEF){const v=stat(d.k);d.lv.forEach((n,i)=>{const id='a-'+d.k+'-'+i;if(v<n||P.ach.includes(id))return;P.ach.push(id);const last=i===d.lv.length-1;
+      const r={name:d.n+': '+n,tok:ACH_TOK[i],gtok:last?1:0,title:last?d.t:null};P.tok+=r.tok;P.gtok+=r.gtok;if(last&&!P.owned.includes('tt-a-'+d.k))P.owned.push('tt-a-'+d.k);got.push(r);});}return got;}
+  function login(){const t=today();P.login=P.login||{last:null,streak:0,days:0};const L=P.login;if(L.last===t)return{fresh:false,day:L.streak};
+    const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+    L.streak=L.last===ys?(L.streak%7)+1:1;L.last=t;L.days=(L.days||0)+1;const r=LOGIN_R[L.streak-1];P.tok+=r.tok;P.gtok+=r.gtok||0;const achs=checkAch();save();ui();return{fresh:true,day:L.streak,r,achs};}
   const find=(kind,id)=>COS(kind).find(x=>x.id===id);
   const skin=()=>{const s=find('skin',P.skin);return has(s)?s:SKINS[0];};
   const pickD=()=>{const s=find('pick',P.pick);return has(s)?s.d:null;};
@@ -3900,6 +3982,7 @@ const PROG=(()=>{
     let place=0;if(MODE==='br'){place=won?1:(f.place||0);if(place&&place<=10&&!won)lines.push([`Umístění #${place}`,(11-place)*20]);}
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
     const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0};
+    for(const k of ['kills','games','top10','wins','chests','builds','bw','items'])P.st[k]=(P.st[k]||0)+(ev[k]||0);P.st.best=Math.max(P.st.best||0,kills);P.st.streak=Math.max(P.st.streak||0,MSTAT.streak||0);
     for(const c of P.daily.list){if(c.done)continue;const d=CHAL_POOL.find(x=>x.id===c.id);c.p=Math.min(d.n,c.p+(ev[d.k]||0));if(c.p>=d.n){c.done=true;lines.push(['Výzva: '+d.t,250]);}}
     const evr=awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
@@ -3907,17 +3990,18 @@ const PROG=(()=>{
     let tok=5+kills*2+(ev.top10?5:0)+(won?20:0)+(evr?evr.tok:0);let gtok=(Math.random()<(won?0.05:0.02)?1:0)+(evr?evr.gtok:0);P.tok+=tok;P.gtok+=gtok;
     let drop=null;if(Math.random()<0.02+kills*0.003+(won?0.05:0)){const x=Math.random();const r=x<0.55?1:x<0.82?2:x<0.94?3:x<0.99?4:5;
       const pool=COLL.filter(c=>c.r===r&&!P.owned.includes(c.id));if(pool.length){drop=pick(pool);P.owned.push(drop.id);}else{P.tok+=C_PRICE[r]/2;tok+=C_PRICE[r]/2;}}
-    const unlocked=[];for(const k of ['skin','pick','glider','title'])for(const s of COS(k))if(!s.ev&&s.id!==''&&ups.includes(s.lvl))unlocked.push(s);
-    save();ui();return{lines,gained,ups,unlocked,ev:evr,tok,gtok,drop};
+    const unlocked=[];for(const k of ['skin','pick','glider','title','emote'])for(const s of COS(k))if(!s.ev&&!s.gold&&!s.coll&&!s.buy&&!s.ach&&s.id!==''&&ups.includes(s.lvl))unlocked.push(Object.assign({},s,{kind:k}));
+    const achs=checkAch();
+    save();ui();return{lines,gained,ups,unlocked,ev:evr,tok,gtok,drop,achs};
   }
   function ui(){const n=xpNeed(P.lvl),pc=P.lvl>=MAX_LVL?100:Math.round(P.xp/n*100);
     for(const [a,b,c] of [['lvlNum','xpFill','xpTxt'],['lvlNum2','xpFill2','xpTxt2']]){$(a).textContent='Úroveň '+P.lvl;$(b).style.width=pc+'%';$(c).textContent=P.lvl>=MAX_LVL?'Maximální úroveň!':`${P.xp} / ${n} XP`;}
     const nx=SKINS.find(s=>s.lvl>P.lvl);$('xpTxt').textContent+=nx?` · další skin na úrovni ${nx.lvl}`:'';
     const t=title();$('titleTag').textContent=t?'„'+t+'“':'';$('titleTag').hidden=!t;}
-  return{load,save,ui,award,skin,has,title,get data(){return P;},
-    buy(id){const s=COLL.find(x=>x.id===id)||GOLD.find(x=>x.id===id);if(!s||P.owned.includes(id))return 'má';
-      if(s.gold){if(!P.owned.includes(s.base)&&!(SKINS.find(x=>x.id===s.base)&&SKINS.find(x=>x.id===s.base).lvl<=P.lvl))return 'base';if(P.gtok<s.gprice)return 'gtok';P.gtok-=s.gprice;}
-      else{if(P.tok<s.price)return 'tok';P.tok-=s.price;}P.owned.push(id);save();ui();return 'ok';},
+  return{load,save,ui,award,skin,has,title,stat,login,checkAch,get data(){return P;},
+    buy(id){const s=COLL.find(x=>x.id===id)||GOLD.find(x=>x.id===id)||EMOTES.find(x=>x.id===id);if(!s||P.owned.includes(id))return 'má';
+      if(s.gprice&&!s.gold){if(P.gtok<s.gprice)return 'gtok';P.gtok-=s.gprice;}else if(s.gold){if(!P.owned.includes(s.base)&&!(SKINS.find(x=>x.id===s.base)&&SKINS.find(x=>x.id===s.base).lvl<=P.lvl))return 'base';if(P.gtok<s.gprice)return 'gtok';P.gtok-=s.gprice;}
+      else{if(P.tok<s.price)return 'tok';P.tok-=s.price;}P.owned.push(id);checkAch();save();ui();return 'ok';},
     equip(kind,id){const s=find(kind,id);if(!has(s))return false;P[kind]=id;save();ui();return true;},
     equipped(kind){return P[kind]||'';},
     look(){return Object.assign({},skin(),{pick:pickD(),glider:gliderD()});},
@@ -3991,7 +4075,8 @@ function COS(kind){
   if(kind==='skin')return SKINS.concat(...EVENTS.map(e=>[e.skin,e.glow]),COLL,GOLD);
   if(kind==='pick')return LEVEL_PICKS.concat(EVENTS.map(e=>e.pick));
   if(kind==='glider')return LEVEL_GLIDERS.concat(EVENTS.map(e=>e.glider));
-  return LEVEL_TITLES.concat(EVENTS.map(e=>e.title));}
+  if(kind==='emote')return EMOTES;
+  return LEVEL_TITLES.concat(EVENTS.map(e=>e.title),ACH_TITLES);}
 const ALL_SKINS=()=>COS('skin');
 const MONTHS_CS=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
 function currentEvent(){const d=new Date();return EVENTS.find(e=>e.y===d.getFullYear()&&e.m===d.getMonth())||null;}
@@ -4095,14 +4180,14 @@ function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.ow
   $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
   const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
 $('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
-PROG.load();PROG.ui();
-window.__onAcct=()=>{PROG.load();PROG.ui();if(window.__evReady)renderEventBanner();};
+PROG.load();PROG.ui();renderDaily(PROG.login());
+window.__onAcct=()=>{PROG.load();PROG.ui();renderDaily(PROG.login());if(window.__evReady)renderEventBanner();};
 // equip a skin on a fighter; team modes keep the team colour on the suit so teams stay recognisable
 function skinFor(skin,teamCol){if(!skin)return null;if(teamCol==null)return skin;return Object.assign({},skin,{suit:teamCol,pants:null,light:null,glow:false});}
 function dressFighter(f,skin,teamCol){const old=f.mesh;const vis=old.visible;scene.remove(old);f.mesh=makeCharacter(teamCol!=null?teamCol:f.color,skinFor(skin,teamCol));f.mesh.visible=vis;f.mesh.position.copy(old.position);scene.add(f.mesh);}
 // ---- locker: tabs for skins, pickaxes, gliders and titles, with a 3D preview ----
 const LOCK={r:null,scene:null,cam:null,ch:null,raf:0,sel:null,tab:'skin'};
-const TAB_N={skin:'Skiny',pick:'Krumpáče',glider:'Kluzáky',title:'Tituly',shop:'Obchod'};
+const TAB_N={skin:'Skiny',pick:'Krumpáče',glider:'Kluzáky',emote:'Tance',title:'Tituly',shop:'Obchod',ach:'Úspěchy'};
 function lockerPreview(look,showGlider){
   if(!LOCK.r){try{LOCK.r=new THREE.WebGLRenderer({canvas:$('skinCv'),antialias:true,alpha:true});}catch(e){return;}
     LOCK.scene=new THREE.Scene();LOCK.scene.add(new THREE.HemisphereLight(0xffffff,0x5a4a8a,0.9));const d=new THREE.DirectionalLight(0xffffff,0.8);d.position.set(2,4,-3);LOCK.scene.add(d);
@@ -4110,11 +4195,12 @@ function lockerPreview(look,showGlider){
   if(showGlider){LOCK.cam.position.set(0,3.4,-8.6);LOCK.cam.lookAt(0,1.9,0);}else{LOCK.cam.position.set(0,1.5,-5.4);LOCK.cam.lookAt(0,1.25,0);}
   if(LOCK.ch)LOCK.scene.remove(LOCK.ch);LOCK.ch=makeCharacter(look.suit,look);LOCK.ch.userData.pickG.visible=!showGlider;LOCK.ch.userData.glider.visible=!!showGlider;LOCK.scene.add(LOCK.ch);
 }
-function lockerLoop(){if($('locker').hidden){LOCK.raf=0;return;}if(LOCK.ch&&LOCK.r){LOCK.ch.rotation.y+=0.012;LOCK.ch.position.y=Math.sin(performance.now()/600)*0.03;LOCK.r.render(LOCK.scene,LOCK.cam);}LOCK.raf=requestAnimationFrame(lockerLoop);}
-function cosLabel(s){if(s.ev)return 'Event: '+s.evName;return 'Úroveň '+(s.lvl||1);}
+function lockerLoop(){if($('locker').hidden){LOCK.raf=0;return;}if(LOCK.ch&&LOCK.r){const u=LOCK.ch.userData;if(u.sparkle)u.sparkle.rotation.y+=0.03;
+    if(LOCK.emote){LOCK.ch.position.set(0,0,0);LOCK.ch.rotation.set(0,0,0);u.pickG.visible=false;emotePose(LOCK.ch,u,LOCK.emote,performance.now()/1000);}else{LOCK.ch.rotation.y+=0.012;LOCK.ch.position.y=Math.sin(performance.now()/600)*0.03;}LOCK.r.render(LOCK.scene,LOCK.cam);}LOCK.raf=requestAnimationFrame(lockerLoop);}
+function cosLabel(s){if(s.ev)return 'Event: '+s.evName;if(s.ach)return 'Za poslední stupeň úspěchu';if(s.buy)return s.gprice?'🥇 '+s.gprice+' zlaté žetony':'🪙 '+s.price+' žetonů';return 'Úroveň '+(s.lvl||1);}
 function renderLocker(){
   const P=PROG.data,tab=LOCK.tab,ce=currentEvent();$('tokBox').innerHTML=tokHTML();
-  if(tab==='shop')return renderShop();
+  LOCK.emote=null;if(tab==='shop')return renderShop();if(tab==='ach')return renderAch();
   const eq=PROG.equipped(tab);
   const list=COS(tab).filter(s=>(s.coll||s.gold)?P.owned.includes(s.id):(!s.ev||P.owned.includes(s.id)||(ce&&s.ev===ce)));
   const sel=list.find(s=>s.id===LOCK.sel)||list.find(s=>s.id===eq)||list[0];
@@ -4124,7 +4210,8 @@ function renderLocker(){
     if(tab==='skin'){const R=RARITY_N[s.r||0];badge=s.ev?(s.name.includes('(zlatý)')?'Event 🥇':s.glow?'Event ✨':'Event'):s.gold?'Zlatý':R[0];bcol=s.ev?'#ff9a2e':s.gold?'#ffd23f':R[1];sw=[s.suit,s.light!=null?s.light:new THREE.Color(s.suit).lerp(new THREE.Color(0xffffff),0.45).getHex(),s.visor!=null?s.visor:0x7ff3ff].map(c=>`<i style="background:${hex(c)}"></i>`).join('');}
     else if(tab==='pick'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.h,s.d.t,s.d.tip].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#7a4d2a"></i><i style="background:#b5bdc7"></i><i style="background:#ffd23f"></i>';}
     else if(tab==='glider'){badge=s.ev?'Event':'Úroveň';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.d?[s.d.c,s.d.e].map(c=>`<i style="background:${hex(c)}"></i>`).join(''):'<i style="background:#ff7a1a"></i><i style="background:#ffc8a0"></i>';}
-    else{badge=s.ev?'Event':'Titul';bcol=s.ev?'#ff9a2e':'#c8c8d8';sw=s.id?`<em class="tt">„${esc(s.name)}“</em>`:'';}
+    else if(tab==='emote'){badge=s.buy?'Obchod':'Úroveň';bcol=s.buy?(s.gprice?'#ffd23f':'#45b8ff'):'#c8c8d8';sw=`<em class="tt" style="font-size:22px">${s.ic}</em>`;}
+    else{badge=s.ev?'Event':s.ach?'Úspěch':'Titul';bcol=s.ev?'#ff9a2e':s.ach?'#4be37f':'#c8c8d8';sw=s.id?`<em class="tt">„${esc(s.name)}“</em>`:'';}
     return `<button class="skin${on?' on':''}${lock?' locked':''}${sel&&sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${bcol}">${badge}</span><span>${esc(s.name)}</span><span class="sw">${sw}</span><span class="lv">${lock?'🔒 '+esc(cosLabel(s))+(s.ev?' · '+EV_TIERS[s.tier].p+' bodů':''):(on?'✔ Používáš':'Odemčeno · klikni')}</span></button>`;}).join('');
   for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{LOCK.sel=b.dataset.id;if(PROG.equip(tab,b.dataset.id))sfxUI();renderLocker();});
   const look=PROG.look();
@@ -4132,14 +4219,18 @@ function renderLocker(){
   $('skinName').textContent=sel.name;
   $('skinInfo').textContent=!PROG.has(sel)?(sel.ev?`Odměna eventu ${sel.evName} za ${EV_TIERS[sel.tier].p} bodů`:`Odemkne se na úrovni ${sel.lvl}`):(sel.id===eq?'Používáš':'Odemčeno – klikni a použij');
   if(tab==='title')$('skinInfo').textContent+=sel.id?' · titul se ukazuje u tvého jména':'';
-  lockerPreview(look,tab==='glider');
+  if(tab==='title'&&sel.ach&&!PROG.has(sel))$('skinInfo').textContent='Získáš za splnění posledního stupně úspěchu – viz záložka Úspěchy';
+  if(tab==='emote'){$('skinInfo').textContent+=' · ve hře tančíš klávesou B (hráč 2: 7, ovladač: šipka dolů)';
+    if(!PROG.has(sel)&&sel.buy){$('skinInfo').innerHTML=`<button class="btn sm" id="buyBtn">Koupit za ${sel.gprice?'🥇 '+sel.gprice:'🪙 '+sel.price}</button> <span id="buyMsg"></span>`;
+      $('buyBtn').addEventListener('click',()=>{const r=PROG.buy(sel.id);if(r==='ok'){sfxUI();PROG.equip('emote',sel.id);renderLocker();}else $('buyMsg').textContent=r==='gtok'?'Nemáš dost zlatých žetonů.':'Nemáš dost žetonů.';});}}
+  lockerPreview(look,tab==='glider');if(tab==='emote')LOCK.emote=sel.id;
   renderChal();
   PROG.ui();
 }
 function renderChal(){const D=PROG.daily;$('chalList').innerHTML=D.list.map(c=>{const d=CHAL_POOL.find(x=>x.id===c.id);const pr=d.k==='surv'?`${Math.floor(c.p/60)} / ${d.n/60} min`:`${c.p} / ${d.n}`;
     return `<div class="${c.done?'done':''}">${c.done?'✅':'⭐'} ${esc(d.t)}<em>${c.done?'Splněno':pr} · 250 XP</em></div>`;}).join('');}
 function tokHTML(){const P=PROG.data;return `<span class="tok">🪙 <b>${P.tok}</b> žetonů</span><span class="tok gold">🥇 <b>${P.gtok}</b> zlatých žetonů</span><span class="tok">Sbírka: <b>${COLL.filter(c=>P.owned.includes(c.id)).length}</b> / ${COLL.length} · zlaté <b>${GOLD.filter(c=>P.owned.includes(c.id)).length}</b> / ${GOLD.length}</span>`;}
-function lockTabsUI(){const tab=LOCK.tab;$('lockTabs').innerHTML=Object.keys(TAB_N).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_N[k]}${k==='shop'?'':` <small>${COS(k).filter(s=>PROG.has(s)).length}</small>`}</button>`).join('');
+function lockTabsUI(){const tab=LOCK.tab;$('lockTabs').innerHTML=Object.keys(TAB_N).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${TAB_N[k]}${k==='shop'?'':k==='ach'?` <small>${PROG.data.ach.length}/${ACH_DEF.reduce((a,d)=>a+d.lv.length,0)}</small>`:` <small>${COS(k).filter(s=>PROG.has(s)).length}</small>`}</button>`).join('');
   for(const b of $('lockTabs').querySelectorAll('button'))b.addEventListener('click',()=>{LOCK.tab=b.dataset.t;LOCK.sel=null;renderLocker();});}
 // the shop changes every day: 6 skins from the collection for tokens and 3 gold skins for gold tokens
 function shopToday(){const d=new Date();let h=(d.getFullYear()*372+d.getMonth()*31+d.getDate())>>>0;const R=()=>(h=(h*1103515245+12345)>>>0)%100000;
@@ -4164,12 +4255,26 @@ function sfxUI(){try{sfxAt('pickup',null,0.4);}catch(e){}}
 function openLocker(tab,sel){LOCK.tab=tab||'skin';LOCK.sel=sel||null;$('locker').hidden=false;renderLocker();if(!LOCK.raf)lockerLoop();}
 $('lockerBtn').addEventListener('click',()=>openLocker('skin'));
 $('lockerClose').addEventListener('click',()=>{$('locker').hidden=true;renderEventBanner();});
+function renderAch(){const P=PROG.data;lockTabsUI();const st=P.st;const tot=ACH_DEF.reduce((a,d)=>a+d.lv.length,0);
+  const kd=(st.kills||0)/Math.max(1,(st.games||0)-(st.wins||0));
+  const box=(n,v)=>`<div class="pfS"><b>${v}</b><span>${n}</span></div>`;
+  let h=`<div class="pfBox">${box('Zápasy',st.games||0)}${box('Výhry',st.wins||0)}${box('Vyřazení',st.kills||0)}${box('Vyřazení na smrt',kd.toFixed(2))}${box('% výher',st.games?Math.round((st.wins||0)/st.games*100)+' %':'–')}${box('Top 10',st.top10||0)}${box('Rekord vyřazení',st.best||0)}${box('Nejdelší série',st.streak||0)}${box('Truhly',st.chests||0)}${box('Postavené díly',st.builds||0)}${box('Úspěchy',P.ach.length+' / '+tot)}${box('Dny ve hře',PROG.stat('login'))}</div>`;
+  h+=ACH_DEF.map(d=>{const v=PROG.stat(d.k);const i=d.lv.findIndex(n=>v<n);const done=i<0;const goal=done?d.lv[d.lv.length-1]:d.lv[i];const prev=done||i===0?0:d.lv[i-1];
+    const pc=done?100:Math.round((v-prev)/(goal-prev)*100);const lv=done?d.lv.length:i;
+    return `<div class="achCard${done?' done':''}"><div class="achT"><b>${esc(d.n)}</b><span class="achSt">${d.lv.map((_,k)=>`<i class="${k<lv?'on':''}"></i>`).join('')}</span></div>
+      <div class="achBar"><i style="width:${pc}%"></i></div><div class="achI"><span>${done?'Hotovo! Titul „'+esc(d.t)+'“':`${Math.min(v,goal)} / ${goal}`}</span><span>${done?'✅':`🪙 ${ACH_TOK[i]}${i===d.lv.length-1?' + 🥇 + titul':''}`}</span></div></div>`;}).join('');
+  $('skinGrid').innerHTML=h;$('skinName').textContent=(ACC.name()||'Host')+' · Úroveň '+P.lvl;$('skinInfo').textContent=`Splněné úspěchy: ${P.ach.length} z ${tot}. Za každý dostaneš žetony, za poslední stupeň i zlatý žeton a titul.`;
+  renderChal();$('tokBox').innerHTML=tokHTML();lockerPreview(PROG.look(),false);}
+function renderDaily(info){const el=$('dailyBox');if(!el)return;const L=PROG.data.login;if(!L){el.hidden=true;return;}el.hidden=false;
+  el.innerHTML=`<div class="dlHead"><b>🎁 Denní odměna</b><span>${info&&info.fresh?`Den ${L.streak}: vyzvednuto <b>+${info.r.tok} 🪙${info.r.gtok?' + '+info.r.gtok+' 🥇':''}</b>`:'Dnešní odměna už je vyzvednutá. Přijď zítra!'} · hraj každý den, jinak série začne znovu.</span></div>
+   <div class="dlDays">${LOGIN_R.map((r,i)=>`<div class="dlD${i<L.streak?' got':''}${i===L.streak-1?' now':''}"><small>Den ${i+1}</small><b>${r.gtok?'🥇':'🪙'}</b><span>${r.tok}${r.gtok?' + 🥇':''}</span></div>`).join('')}</div>`;}
 function showXP(res){
   const el=$('endXp');if(!res){el.hidden=true;return;}
-  const K={skin:'skin',pick:'krumpáč',glider:'kluzák',title:'titul'};
+  const K={skin:'skin',pick:'krumpáč',glider:'kluzák',title:'titul',emote:'tanec'};
   let h=`<div class="row2"><b>Získané zkušenosti</b><b style="color:var(--accent)">+${res.gained} XP</b></div>`+res.lines.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
     (res.ups.length?`<div class="up">NOVÁ ÚROVEŇ ${res.ups[res.ups.length-1]}!</div>`:'')+res.unlocked.map(s=>`<div class="up">Odemčeno (${K[s.kind||'skin']}): ${esc(s.name)}</div>`).join('');
   h+=`<div class="row2" style="margin-top:6px"><b>Žetony</b><b>🪙 +${res.tok}${res.gtok?` · 🥇 +${res.gtok} zlatý žeton!`:''}</b></div>`;
+  if(res.achs&&res.achs.length)h+=res.achs.map(a=>`<div class="up" style="color:#4be37f">🏆 ÚSPĚCH: ${esc(a.name)} · +${a.tok} 🪙${a.gtok?' + 🥇 zlatý žeton':''}${a.title?' + titul „'+esc(a.title)+'“':''}</div>`).join('');
   if(res.drop)h+=`<div class="up" style="color:${RARITY_N[res.drop.r][1]}">PADL TI SKIN: ${esc(res.drop.name)} (${RARITY_N[res.drop.r][0]})!</div>`;
   if(res.ev){const E=res.ev;h+=`<div class="row2" style="margin-top:6px"><b>Body eventu</b><b style="color:#ff9a2e">+${E.ep} (celkem ${E.pts})</b></div>`+E.epl.map(l=>`<div class="row2"><span>${esc(l[0])}</span><span>+${l[1]}</span></div>`).join('')+
     E.got.map(r=>`<div class="up" style="color:#ff9a2e">ODMĚNA EVENTU: ${esc(r.name)}${r.kind&&r.kind!=='xp'?' – najdeš ji v Šatně':''}</div>`).join('');}
@@ -4208,7 +4313,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,COLL,GOLD,EMOTES,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
