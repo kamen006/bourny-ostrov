@@ -181,6 +181,9 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
 .fld input{font:600 17px var(--body);padding:10px 12px;border-radius:8px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:var(--fg);user-select:text;-webkit-user-select:text}
 .fld input:focus{outline:none;border-color:var(--accent)}
+.pwWrap{position:relative;display:flex}.pwWrap input{flex:1;padding-right:46px}.pwEye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;cursor:pointer;padding:4px;color:var(--fg)}
+.codeBox{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.codeBox .code{font:700 34px var(--display);letter-spacing:4px;color:#ffd23f;background:rgba(0,0,0,.4);border:2px dashed #ffd23f;border-radius:12px;padding:10px 18px;user-select:text;-webkit-user-select:text}
+.hintShow{font-size:14px;color:#7ff3ff;margin:0}
 .err{color:var(--danger);font-weight:700;font-size:14px;margin:0;min-height:1em}
 .lvlBox{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
 .lvlNum{font-family:var(--display);color:var(--ink);background:var(--accent);border-radius:8px;padding:3px 9px;font-size:15px}
@@ -308,7 +311,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="menu" class="overlay">
     <div class="card">
       <h1 class="logo">BOUŘNÝ<br><span>OSTROV</span></h1>
-      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span><span class="titleTag" id="titleTag" hidden></span></div><span class="st" id="acctStats"></span></div>
+      <div class="acctBar" id="acctBar"><span class="who" id="acctWho">Hraješ jako host</span><button class="btn sm" id="acctLoginBtn">Přihlásit se</button><button class="btn ghost sm" id="acctRegBtn">Registrace</button><button class="btn ghost sm" id="acctOutBtn" hidden>Odhlásit</button><button class="btn ghost sm" id="acctPwBtn" hidden>Heslo</button><button class="btn ghost sm danger" id="acctDelBtn" hidden>Smazat účet</button><button class="btn sm" id="lockerBtn">Šatna a odměny</button><div class="lvlBox"><span class="lvlNum" id="lvlNum">Úroveň 1</span><span class="xpBar"><i id="xpFill" style="width:0"></i></span><span class="xpTxt" id="xpTxt"></span><span class="titleTag" id="titleTag" hidden></span></div><span class="st" id="acctStats"></span></div>
       <div class="dailyBox" id="dailyBox" hidden></div>
       <div class="evBanner" id="eventBanner" hidden></div>
       <div class="modes" id="modeSel">
@@ -386,13 +389,19 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
       <div class="tabs" id="acctTabs"><button data-t="login" class="on">Přihlášení</button><button data-t="reg">Registrace</button></div>
       <form id="acctForm" autocomplete="on" style="display:flex;flex-direction:column;gap:12px">
         <label class="fld">Přezdívka<input id="acctName" name="username" autocomplete="username" maxlength="16" required></label>
-        <label class="fld">Heslo<input id="acctPass" name="password" type="password" autocomplete="current-password" required></label>
-        <label class="fld" id="acctPass2Row" hidden>Heslo znovu<input id="acctPass2" type="password" autocomplete="new-password"></label>
+        <label class="fld" id="acctCodeRow" hidden>Záchranný kód (dostal jsi ho při registraci)<input id="acctCode" autocomplete="off" maxlength="12" placeholder="XXXX-XXXX"></label>
+        <label class="fld"><span id="acctPassLbl">Heslo</span><span class="pwWrap"><input id="acctPass" name="password" type="password" autocomplete="current-password" required><button type="button" class="pwEye" data-for="acctPass" title="Ukázat heslo">👁</button></span></label>
+        <label class="fld" id="acctPass2Row" hidden>Heslo znovu<span class="pwWrap"><input id="acctPass2" type="password" autocomplete="new-password"><button type="button" class="pwEye" data-for="acctPass2" title="Ukázat heslo">👁</button></span></label>
+        <label class="fld" id="acctHintRow" hidden>Nápověda k heslu (nepovinné, třeba „jméno mého psa“)<input id="acctHint" maxlength="60" autocomplete="off"></label>
+        <p class="hintShow" id="acctHintShow"></p>
+        <button type="button" class="linkBtn" id="acctForgot" style="align-self:flex-start">Zapomněl jsem heslo</button>
+        <button type="button" class="linkBtn" id="acctNewCode" style="align-self:flex-start" hidden>Vytvořit nový záchranný kód</button>
         <p class="err" id="acctErr"></p>
         <div class="accList" id="acctList"></div>
         <div class="row"><button class="btn" id="acctSubmit" type="submit">PŘIHLÁSIT</button><button class="btn ghost" id="acctClose" type="button">Zpět</button></div>
       </form>
-      <p class="note">Účet se ukládá v tomhle prohlížeči na tomhle zařízení. Ukládá se přezdívka, výsledky zápasů a heslo jen v zašifrované podobě (hash). Na jiném počítači nebo v jiném prohlížeči je potřeba nový účet.</p>
+      <div class="codeBox" id="acctCodeBox" hidden></div>
+      <p class="note">Účet se ukládá v tomhle prohlížeči na tomhle zařízení. Ukládá se přezdívka, výsledky zápasů a heslo jen v zašifrované podobě (hash), takže ho hra sama nezná a nemůže ti ho ukázat. Když ho zapomeneš, nastavíš si nové pomocí záchranného kódu z registrace, nebo tlačítkem Heslo, dokud jsi přihlášený. Na jiném počítači nebo v jiném prohlížeči je potřeba nový účet.</p>
     </div>
   </div>
   <div id="locker" class="overlay" hidden>
@@ -3921,7 +3930,7 @@ const ACC=(()=>{
   }
   const acc=()=>cur?accounts[cur.toLowerCase()]:null;
   function ui(){const a=acc();
-    $('acctLoginBtn').hidden=!!a;$('acctRegBtn').hidden=!!a;$('acctOutBtn').hidden=!a;$('acctDelBtn').hidden=!a;
+    $('acctLoginBtn').hidden=!!a;$('acctRegBtn').hidden=!!a;$('acctOutBtn').hidden=!a;$('acctDelBtn').hidden=!a;$('acctPwBtn').hidden=!a;
     if(a){$('acctWho').innerHTML='Přihlášen: <b>'+esc(a.name)+'</b>';const s=a.stats;
       $('acctStats').textContent=`Zápasy ${s.games} · výhry ${s.wins} · vyřazení ${s.kills} · nejlepší umístění ${s.best?'#'+s.best:'–'}`;}
     else{$('acctWho').textContent='Hraješ jako host';$('acctStats').textContent='Přihlas se a hra ti bude počítat výhry a vyřazení.';}
@@ -3929,15 +3938,31 @@ const ACC=(()=>{
   }
   let tab='login';
   function setTab(t){tab=t;for(const b of document.querySelectorAll('#acct .tabs button'))b.classList.toggle('on',b.dataset.t===t);
-    $('acctTabs').hidden=t==='del';$('acctDelNote').hidden=t!=='del';$('acctTitle').textContent=t==='del'?'SMAZAT ÚČET':'ÚČET HRÁČE';
-    $('acctSubmit').classList.toggle('danger',t==='del');
-    $('acctPass2Row').hidden=t!=='reg';$('acctSubmit').textContent=t==='reg'?'ZAREGISTROVAT':t==='del'?'SMAZAT NAVŽDY':'PŘIHLÁSIT';
+    $('acctTabs').hidden=t==='del'||t==='forgot'||t==='change';$('acctDelNote').hidden=t!=='del';$('acctTitle').textContent=t==='del'?'SMAZAT ÚČET':t==='forgot'?'ZAPOMENUTÉ HESLO':t==='change'?'ZMĚNA HESLA':'ÚČET HRÁČE';
+    $('acctSubmit').classList.toggle('danger',t==='del');const np=t==='forgot'||t==='change';
+    $('acctPass2Row').hidden=!(t==='reg'||np);$('acctSubmit').textContent=t==='reg'?'ZAREGISTROVAT':t==='del'?'SMAZAT NAVŽDY':t==='forgot'?'NASTAVIT NOVÉ HESLO':t==='change'?'ZMĚNIT HESLO':'PŘIHLÁSIT';
+    $('acctPassLbl').textContent=np?'Nové heslo':'Heslo';$('acctCodeRow').hidden=t!=='forgot';$('acctHintRow').hidden=!(t==='reg'||t==='change');$('acctForgot').hidden=t!=='login';$('acctNewCode').hidden=t!=='change';
+    $('acctName').readOnly=t==='change';$('acctForm').hidden=false;$('acctCodeBox').hidden=true;showHint();
     $('acctList').hidden=t!=='login';if(t==='login')listAccounts();
     $('acctPass').autocomplete=t==='reg'?'new-password':'current-password';$('acctErr').textContent='';}
   function listAccounts(){const ks=Object.keys(accounts);$('acctList').innerHTML=ks.length?'<span>Účty na tomto zařízení:</span>'+ks.map(k=>`<span class="accRow"><b>${esc(accounts[k].name)}</b><button type="button" class="linkBtn" data-k="${esc(k)}">Smazat</button></span>`).join(''):'';
     for(const b of $('acctList').querySelectorAll('button'))b.addEventListener('click',()=>{const n=accounts[b.dataset.k].name;setTab('del');$('acctName').value=n;$('acctPass').value='';$('acctPass').focus();});}
   function announceLobby(t){const el=$('lobbyNote');if(el){el.textContent=t;el.style.color='var(--accent)';}}
-  function open(t){setTab(t);$('acct').hidden=false;$('acctName').value='';$('acctPass').value='';$('acctPass2').value='';setTimeout(()=>$('acctName').focus(),30);}
+  function open(t){$('acctName').value='';$('acctPass').value='';$('acctPass2').value='';$('acctCode').value='';$('acctHint').value='';for(const b of document.querySelectorAll('.pwEye')){$(b.dataset.for).type='password';b.textContent='👁';}setTab(t);$('acct').hidden=false;setTimeout(()=>$('acctName').focus(),30);}
+  // ---- password help: show the typed password, a hint, a rescue code to set a new password, and change it while logged in ----
+  const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const genCode=()=>{const r=crypto.getRandomValues(new Uint8Array(8));let c='';for(const x of r)c+=CODE_AB[x%CODE_AB.length];return c.slice(0,4)+'-'+c.slice(4);};
+  const normCode=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  async function setCode(a){const code=genCode();a.codeSalt=hex(crypto.getRandomValues(new Uint8Array(12)));a.codeHash=await hash(normCode(code),a.codeSalt);return code;}
+  function showHint(){const a=accounts[$('acctName').value.trim().toLowerCase()];$('acctHintShow').textContent=tab==='forgot'&&a&&a.hint?'Nápověda k heslu: '+a.hint:'';
+    if(tab==='change'&&a)$('acctHint').value=a.hint||'';}
+  function showCode(code,head){$('acctForm').hidden=true;$('acctTabs').hidden=true;$('acctTitle').textContent='ZÁCHRANNÝ KÓD';const B=$('acctCodeBox');B.hidden=false;
+    B.innerHTML=`<b>${esc(head)}</b><span>Tvůj <b>záchranný kód</b> – zapiš si ho na papír a schovej. Když zapomeneš heslo, s tímhle kódem si nastavíš nové:</span><div class="code">${code}</div><span style="color:var(--dim);font-size:13px">Kód se ukáže jen teď. Nový si můžeš kdykoli vytvořit tlačítkem Heslo, když jsi přihlášený.</span><button class="btn" id="acctCodeOk" type="button">Mám ho zapsaný</button>`;
+    $('acctCodeOk').addEventListener('click',()=>{$('acct').hidden=true;});}
+  $('acctName').addEventListener('input',showHint);
+  for(const b of document.querySelectorAll('.pwEye'))b.addEventListener('click',()=>{const i=$(b.dataset.for);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈';});
+  $('acctForgot').addEventListener('click',()=>{const n=$('acctName').value;setTab('forgot');$('acctName').value=n;showHint();$('acctPass').value='';});
+  $('acctNewCode').addEventListener('click',async()=>{const a=acc();if(!a)return;accounts=ld(KA,accounts);const b=accounts[cur.toLowerCase()];const code=await setCode(b);sv(KA,accounts);showCode(code,'Nový záchranný kód je hotový.');});
   async function submit(e){e.preventDefault();const err=m=>{$('acctErr').textContent=m;};
     const name=$('acctName').value.trim(),pw=$('acctPass').value,key=name.toLowerCase();
     if(tab==='reg'){
@@ -3946,20 +3971,33 @@ const ACC=(()=>{
       if(pw.length<4)return err('Heslo musí mít aspoň 4 znaky.');
       if(pw!==$('acctPass2').value)return err('Hesla se neshodují.');
       const salt=hex(crypto.getRandomValues(new Uint8Array(12)));
-      accounts[key]={name,salt,hash:await hash(pw,salt),created:Date.now(),stats:{games:0,wins:0,kills:0,best:0}};
+      const hint=$('acctHint').value.trim();if(hint&&hint.toLowerCase().includes(pw.toLowerCase()))return err('Nápověda nesmí obsahovat samotné heslo.');
+      accounts[key]={name,salt,hash:await hash(pw,salt),hint,created:Date.now(),stats:{games:0,wins:0,kills:0,best:0}};const code=await setCode(accounts[key]);
       if(!sv(KA,accounts)){delete accounts[key];return err('Prohlížeč nedovolil uložit účet (soukromé okno nebo blokovaná data webu).');}
+      cur=name;sv(KS,cur);ui();showCode(code,'Účet '+name+' je vytvořený a jsi přihlášený.');return;
     }else if(tab==='del'){
       const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.');
       delete accounts[key];sv(KA,accounts);try{localStorage.removeItem('bo_prog_'+key);}catch(e){}
       if(cur&&cur.toLowerCase()===key){cur=null;try{localStorage.removeItem(KS);}catch(e){}}
       $('acct').hidden=true;ui();announceLobby('Účet '+a.name+' byl smazán i s jeho úrovněmi a skiny.');return;
+    }else if(tab==='forgot'||tab==='change'){
+      const a=accounts[key];if(!a)return err('Účet s touhle přezdívkou na tomhle zařízení není.');
+      if(tab==='forgot'){if(!a.codeHash)return err('Tenhle účet vznikl dřív a nemá záchranný kód. Pokud jsi někde přihlášený, změň heslo tlačítkem Heslo. Jinak ho bohužel obnovit nejde.');
+        if(await hash(normCode($('acctCode').value),a.codeSalt)!==a.codeHash)return err('Záchranný kód nesedí.'+(a.hint?' Nápověda k heslu: '+a.hint:''));}
+      else if(!cur||cur.toLowerCase()!==key)return err('Heslo může změnit jen přihlášený hráč.');
+      if(pw.length<4)return err('Heslo musí mít aspoň 4 znaky.');if(pw!==$('acctPass2').value)return err('Hesla se neshodují.');
+      const hint=tab==='change'?$('acctHint').value.trim():a.hint;if(hint&&hint.toLowerCase().includes(pw.toLowerCase()))return err('Nápověda nesmí obsahovat samotné heslo.');
+      a.salt=hex(crypto.getRandomValues(new Uint8Array(12)));a.hash=await hash(pw,a.salt);a.hint=hint||'';
+      let code=null;if(!a.codeHash)code=await setCode(a);sv(KA,accounts);cur=a.name;sv(KS,cur);ui();
+      if(code)showCode(code,'Heslo je změněné.');else{$('acct').hidden=true;announceLobby('Heslo účtu '+a.name+' je změněné.');}return;
     }else{
-      const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.');
+      const a=accounts[key];if(!a||await hash(pw,a.salt)!==a.hash)return err('Špatná přezdívka nebo heslo.'+(a&&a.hint?' Nápověda k heslu: '+a.hint:'')+(a?' Zapomněl jsi ho? Klikni na „Zapomněl jsem heslo“.':''));
     }
     cur=accounts[key].name;sv(KS,cur);$('acct').hidden=true;ui();
   }
   $('acctLoginBtn').addEventListener('click',()=>open('login'));
   $('acctRegBtn').addEventListener('click',()=>open('reg'));
+  $('acctPwBtn').addEventListener('click',()=>{const n=cur;open('change');$('acctName').value=n;showHint();setTimeout(()=>$('acctPass').focus(),40);});
   $('acctDelBtn').addEventListener('click',()=>{const n=cur;open('del');$('acctName').value=n;setTimeout(()=>$('acctPass').focus(),40);});
   $('acctOutBtn').addEventListener('click',()=>{cur=null;try{localStorage.removeItem(KS);}catch(e){}ui();});
   $('acctClose').addEventListener('click',()=>{$('acct').hidden=true;});
@@ -4515,7 +4553,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,PADS,chestList:()=>chests,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,PADS,chestList:()=>chests,get pickups(){return pickups;},damageChest,openChest,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 </script>
 </body></html>
