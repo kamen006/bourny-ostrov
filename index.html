@@ -407,7 +407,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div class="skinGrid" id="skinGrid"></div>
           <h3 style="margin:4px 0 0;font-family:var(--display);font-weight:400">Denní výzvy</h3>
           <div class="chal" id="chalList"></div>
-          <p class="note">Zkušenosti (XP) dostáváš za každý zápas: za vyřazení, přežití, umístění a výhru. Každá denní výzva dá 250 XP. S novou úrovní se odemykají skiny, krumpáče, kluzáky a tituly.<br>🪙 <b>Žetony</b> dostáváš za každý zápas (víc za vyřazení a výhru) a za eventové výzvy. 🥇 <b>Zlatý žeton</b> padá jen vzácně (asi 1 zápas z 50, po výhře častěji) a dává ho 6. odměna eventu. Ze zápasů ti může vzácně <b>padnout skin ze sbírky</b> – mýtické skoro nikdy.</p>
+          <p class="note">Zkušenosti (XP) dostáváš za každý zápas: za vyřazení, přežití, umístění a výhru. Každá denní výzva dá 250 XP. S novou úrovní se odemykají skiny, krumpáče, kluzáky a tituly.<br>🪙 <b>Žetony</b> dostáváš za každý zápas (víc za vyřazení a výhru) a za eventové výzvy. 🥇 <b>Zlatý žeton</b> padá jen velmi vzácně (asi 1 zápas ze 150, po výhře častěji), dává ho 6. odměna eventu, 7. den denní odměny a poslední stupně úspěchů. Ze zápasů ti může <b>padnout skin, krumpáč nebo kluzák</b> ze sbírky, ale jen zřídka (asi 1 zápas ze 100) – mýtické skoro nikdy.</p>
         </div>
       </div>
     </div>
@@ -3998,7 +3998,7 @@ const SKINS=[
 ];
 const RARITY_N=[['Základní','#c8c8d8'],['Běžný','#4be37f'],['Vzácný','#45b8ff'],['Epický','#b85cff'],['Legendární','#ffb02e'],['Mýtický','#ff4d6d']];
 const MAX_LVL=100;
-const xpNeed=l=>300+20*(l-1);
+const xpNeed=l=>600+70*(l-1);
 const CHAL_POOL=[
   {id:'k3',t:'Vyřaď 3 soupeře',k:'kills',n:3},{id:'k8',t:'Vyřaď 8 soupeřů',k:'kills',n:8},
   {id:'m2',t:'Odehraj 2 zápasy',k:'games',n:2},{id:'m4',t:'Odehraj 4 zápasy',k:'games',n:4},
@@ -4012,7 +4012,7 @@ const C_ADJ=['Rychlý','Tichý','Divoký','Stříbrný','Temný','Zářivý','Bo
 const C_NOUN=['Sokol','Vlk','Tygr','Drak','Lovec','Strážce','Rytíř','Pirát','Ninja','Robot','Čaroděj','Kapitán','Průzkumník','Samuraj','Gladiátor','Poutník','Kovboj','Pilot','Šerif','Zloděj','Medvěd','Lev','Orel','Žralok'];
 const C_HEAD=['crown','tophat','mohawk','plume','horns','ears','antenna','halo','wizard','viking','uni','leaf','flowers','stars','flame','santa'];
 const C_FACE=['shades','bigeyes','carrot'];const C_BACK=['cape','wings','jetpack','scarf'];
-const C_PRICE=[0,150,300,600,1200,2500];const G_PRICE=r=>r<=2?3:r<=4?5:8;
+const C_PRICE=[0,350,800,1700,3500,7000];const G_PRICE=r=>r<=2?5:r<=4?8:12;
 const COLL=[];
 {let h=987654321;const R=()=>(h=(h*1103515245+12345)>>>0)/4294967296;const used=new Set();
  for(let i=0;COLL.length<240&&i<2000;i++){const a=Math.floor(R()*24),n=Math.floor(R()*24);const name=C_ADJ[a]+' '+C_NOUN[n].toLowerCase();if(used.has(name))continue;used.add(name);
@@ -4062,9 +4062,9 @@ const LEVEL_TITLES=[{id:'',name:'Bez titulu',lvl:1},{id:'tt-fighter',name:'Bojov
 const EMOTES=[{id:'e-wave',name:'Mávání',lvl:1,ic:'👋'},{id:'e-dance',name:'Ostrovní tanec',lvl:2,ic:'💃'},{id:'e-robot',name:'Robot',lvl:8,ic:'🤖'},
   {id:'e-swing',name:'Kyvadlo',lvl:16,ic:'🕺'},{id:'e-jump',name:'Skákací radost',lvl:28,ic:'🤸'},{id:'e-spin',name:'Piruetka',lvl:40,ic:'🌀'},
   {id:'e-flex',name:'Siláček',lvl:60,ic:'💪'},{id:'e-disco',name:'Disko horečka',lvl:80,ic:'🪩'},
-  {id:'e-chicken',name:'Kuřecí tanec',buy:true,price:300,ic:'🐔'},{id:'e-sit',name:'Odpočinek u ohně',buy:true,price:450,ic:'🔥'},
-  {id:'e-slide',name:'Klouzavý krok',buy:true,price:800,ic:'👟'},{id:'e-storm',name:'Tanec bouře',buy:true,price:1500,ic:'⚡'},
-  {id:'e-gold',name:'Zlatý déšť',buy:true,gprice:4,ic:'🥇'}].map(e=>Object.assign(e,{kind:'emote'}));
+  {id:'e-chicken',name:'Kuřecí tanec',buy:true,price:700,ic:'🐔'},{id:'e-sit',name:'Odpočinek u ohně',buy:true,price:1000,ic:'🔥'},
+  {id:'e-slide',name:'Klouzavý krok',buy:true,price:1800,ic:'👟'},{id:'e-storm',name:'Tanec bouře',buy:true,price:3500,ic:'⚡'},
+  {id:'e-gold',name:'Zlatý déšť',buy:true,gprice:8,ic:'🥇'}].map(e=>Object.assign(e,{kind:'emote'}));
 const BOT_DANCES=['e-dance','e-robot','e-swing','e-jump','e-disco','e-chicken'];
 function emotePose(m,u,id,t){
   const S=Math.sin,A=Math.abs;u.hipL.rotation.set(0,0,0);u.hipR.rotation.set(0,0,0);u.shL.rotation.set(0,0,-0.08);u.shR.rotation.set(0,0,0.08);m.rotation.x=0;m.rotation.z=0;
@@ -4097,9 +4097,9 @@ const ACH_DEF=[
   {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,300,600],t:'Velký sběratel'},{k:'pcoll',n:'Krumpáče a kluzáky ze sbírky',lv:[2,8,25,60,100,168],t:'Pán výbavy'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
   {k:'lvl',n:'Úroveň',lv:[5,10,25,50,75,100],t:'Mistr ostrova'},{k:'emotes',n:'Zatančené tance',lv:[10,50,200],t:'Tanečník'},
   {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'},{k:'destroyed',n:'Zničené objekty',lv:[25,100,500,1500,5000],t:'Demoliční četa'},{k:'drops',n:'Otevřené zásobovací balíky',lv:[1,5,20,50],t:'Lovec balíků'}];
-const ACH_TOK=[25,50,100,200,400,800];
+const ACH_TOK=[10,20,40,80,160,320,500];
 const ACH_TITLES=ACH_DEF.map(d=>({id:'tt-a-'+d.k,kind:'title',name:d.t,ach:true}));
-const LOGIN_R=[{tok:20},{tok:30},{tok:40},{tok:60},{tok:80},{tok:100},{tok:150,gtok:1}];
+const LOGIN_R=[{tok:5},{tok:8},{tok:10},{tok:15},{tok:20},{tok:25},{tok:40,gtok:1}];
 const PROG=(()=>{
   const key=()=>'bo_prog_'+((ACC.name()||'').toLowerCase()||'_host');
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
@@ -4126,7 +4126,7 @@ const PROG=(()=>{
   function addXP(n){const ups=[];P.total+=n;P.xp+=n;while(P.lvl<MAX_LVL&&P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;ups.push(P.lvl);}if(P.lvl>=MAX_LVL)P.xp=Math.min(P.xp,xpNeed(MAX_LVL));return ups;}
   function award(f,won){
     ensureDaily();const lines=[];const kills=f.kills||0,surv=Math.min(f.diedAt!=null&&!won?f.diedAt:matchTime,1200);
-    lines.push(['Odehraný zápas',40]);if(kills)lines.push([`Vyřazení (${kills}×)`,kills*50]);
+    lines.push(['Odehraný zápas',40]);if(kills)lines.push([`Vyřazení (${kills}×)`,kills*35]);
     if(surv>=30)lines.push([`Přežití (${Math.floor(surv/60)}:${String(Math.floor(surv%60)).padStart(2,'0')})`,Math.round(surv*0.3)]);
     let place=0;if(MODE==='br'){place=won?1:(f.place||0);if(place&&place<=10&&!won)lines.push([`Umístění #${place}`,(11-place)*20]);}
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
@@ -4136,9 +4136,9 @@ const PROG=(()=>{
     const evr=awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
     // tokens: slow on purpose, so the collection takes a long time to complete
-    let tok=5+kills*2+(ev.top10?5:0)+(won?20:0)+(evr?evr.tok:0);let gtok=(Math.random()<(won?0.05:0.02)?1:0)+(evr?evr.gtok:0);P.tok+=tok;P.gtok+=gtok;
-    let drop=null;if(Math.random()<0.02+kills*0.003+(won?0.05:0)){const x=Math.random();const r=x<0.55?1:x<0.82?2:x<0.94?3:x<0.99?4:5;
-      const y=Math.random();const src=y<0.65?COLL:y<0.85?PICKS_C:GLIDERS_C;const pool=src.filter(c=>c.r===r&&!P.owned.includes(c.id));if(pool.length){drop=pick(pool);P.owned.push(drop.id);}else{P.tok+=C_PRICE[r]/2;tok+=C_PRICE[r]/2;}}
+    let tok=3+kills+(ev.top10?3:0)+(won?12:0)+(evr?evr.tok:0);let gtok=(Math.random()<(won?0.02:0.006)?1:0)+(evr?evr.gtok:0);P.tok+=tok;P.gtok+=gtok;
+    let drop=null;if(Math.random()<0.007+kills*0.0012+(won?0.02:0)){const x=Math.random();const r=x<0.6?1:x<0.86?2:x<0.965?3:x<0.996?4:5;
+      const y=Math.random();const src=y<0.65?COLL:y<0.85?PICKS_C:GLIDERS_C;const pool=src.filter(c=>c.r===r&&!P.owned.includes(c.id));if(pool.length){drop=pick(pool);P.owned.push(drop.id);}else{P.tok+=Math.round(C_PRICE[r]/5);tok+=Math.round(C_PRICE[r]/5);}}
     const unlocked=[];for(const k of ['skin','pick','glider','title','emote'])for(const s of COS(k))if(!s.ev&&!s.gold&&!s.coll&&!s.buy&&!s.ach&&s.id!==''&&ups.includes(s.lvl))unlocked.push(Object.assign({},s,{kind:k}));
     const achs=checkAch();
     save();ui();return{lines,gained,ups,unlocked,ev:evr,tok,gtok,drop,achs};
@@ -4202,7 +4202,7 @@ const EV_THEMES=[
 const EV_MODS={xp2:{t:'Dvojnásobné XP',set(){}},loot:{t:'Lepší zbraně v truhlách',set(){EV_LOOT=0.15;}},speed:{t:'Rychlejší běh (+20 %)',set(){EV_SPEED=1.2;}},grav:{t:'Nízká gravitace – skáčeš výš',set(){EV_GRAV=0.55;}}};
 const EV_MOD_ORDER=['xp2','loot','speed','grav'];
 const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};
-const EV_TIERS=[{p:40,k:'title',t:'Titul'},{p:100,k:'pick',t:'Krumpáč'},{p:170,k:'glider',t:'Kluzák'},{p:250,k:'skin',t:'Skin'},{p:350,k:'glow',t:'Zářivý skin'},{p:470,k:'xp',t:'3000 XP + 2 zlaté žetony'}];
+const EV_TIERS=[{p:70,k:'title',t:'Titul'},{p:170,k:'pick',t:'Krumpáč'},{p:300,k:'glider',t:'Kluzák'},{p:450,k:'skin',t:'Skin'},{p:620,k:'glow',t:'Zářivý skin'},{p:820,k:'xp',t:'3000 XP + zlatý žeton'}];
 const EV_ICON={title:'🏷️',pick:'⛏️',glider:'🪂',skin:'🧍',glow:'✨',xp:'⭐'};
 const EVENTS=[];
 const EV_PSH=[['crystal','sword'],['lollipop','icecream'],['shovel','carrot'],['banana','mic'],['broom','icecream'],['oar','fish'],['torch','axe'],['crystal','trident'],['axe','pan'],['bone','broom'],['torch','crystal'],['lollipop','key']];
@@ -4218,9 +4218,9 @@ for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_S
   e.pick=Object.assign({id:'evp'+id,kind:'pick',name:T.pick.n+' '+y,d:Object.assign({},T.pick,{shape:EV_PSH[m][v%2]},v>=2?{glow:true}:{}),tier:1},base);
   e.glider=Object.assign({id:'evg'+id,kind:'glider',name:T.glider.n+' '+y,d:Object.assign({},T.glider,{shape:EV_GSH[m][v%2],x:T.glider.e}),tier:2},base);
   e.title=Object.assign({id:'evt'+id,kind:'title',name:T.title+' '+y,tier:0},base);
-  const extra=[{t:'Otevři %n truhel',k:'chests',n:15},{t:'Postav %n dílů',k:'builds',n:80},{t:'Dostaň se %n× do top 10',k:'top10',n:3},{t:'Vyhraj %n zápas',k:'wins',n:1},{t:'Odehraj %n zápasy v Bedwars',k:'bw',n:2}];
+  const extra=[{t:'Otevři %n truhel',k:'chests',n:22},{t:'Postav %n dílů',k:'builds',n:120},{t:'Dostaň se %n× do top 10',k:'top10',n:5},{t:'Vyhraj %n zápas',k:'wins',n:1},{t:'Odehraj %n zápasy v Bedwars',k:'bw',n:2}];
   const ex=[extra[(m+v)%5],extra[(m+v+2)%5]];
-  e.chal=[{t:'Vyřaď %n soupeřů',k:'kills',n:12},{t:'Odehraj %n zápasů',k:'games',n:5},{t:'Sesbírej %n '+T.itemN,k:'items',n:15},...ex].map(c=>{const n=c.k==='wins'||c.k==='bw'?c.n:Math.round(c.n*k);return{t:c.t.replace('%n',n),k:c.k,n};});
+  e.chal=[{t:'Vyřaď %n soupeřů',k:'kills',n:18},{t:'Odehraj %n zápasů',k:'games',n:7},{t:'Sesbírej %n '+T.itemN,k:'items',n:25},...ex].map(c=>{const n=c.k==='wins'||c.k==='bw'?c.n:Math.round(c.n*k);return{t:c.t.replace('%n',n),k:c.k,n};});
   EVENTS.push(e);}
 function COS(kind){
   if(kind==='skin')return SKINS.concat(...EVENTS.map(e=>[e.skin,e.glow]),COLL,GOLD);
@@ -4242,10 +4242,10 @@ function evProgress(){const P=PROG.data,e=currentEvent();if(!e)return null;P.evp
   if(!st||!st.p||st.p.length!==e.chal.length)st=P.evp[e.id]={pts:0,p:e.chal.map(()=>0),done:e.chal.map(()=>false),tiers:EV_TIERS.map(()=>false)};return st;}
 function awardEvent(ev,lines){const e=currentEvent();if(!e)return null;const st=evProgress();let ep=10+ev.kills*4+(ev.top10?15:0)+(ev.wins?40:0)+(ev.items||0)*3;
   const epl=[['Odehraný zápas',10]];if(ev.kills)epl.push([`Vyřazení (${ev.kills}×)`,ev.kills*4]);if(ev.items)epl.push([`Sesbírané ${e.itemN} (${ev.items}×)`,ev.items*3]);if(ev.top10&&!ev.wins)epl.push(['Top 10',15]);if(ev.wins)epl.push(['Výhra',40]);
-  let tk=0,gt=0;e.chal.forEach((c,i)=>{if(st.done[i])return;st.p[i]=Math.min(c.n,st.p[i]+(ev[c.k]||0));if(st.p[i]>=c.n){st.done[i]=true;ep+=30;tk+=25;epl.push(['Eventová výzva: '+c.t,30]);lines.push(['Eventová výzva: '+c.t,300]);}});
+  let tk=0,gt=0;e.chal.forEach((c,i)=>{if(st.done[i])return;st.p[i]=Math.min(c.n,st.p[i]+(ev[c.k]||0));if(st.p[i]>=c.n){st.done[i]=true;ep+=30;tk+=10;epl.push(['Eventová výzva: '+c.t,30]);lines.push(['Eventová výzva: '+c.t,300]);}});
   st.pts+=ep;const got=[];
   EV_TIERS.forEach((t,i)=>{if(st.tiers[i]||st.pts<t.p)return;st.tiers[i]=true;const r=tierReward(e,t);
-    if(r){if(!PROG.data.owned.includes(r.id))PROG.data.owned.push(r.id);got.push(r);}else{lines.push(['Odměna eventu: 3000 XP',3000]);gt+=2;tk+=100;got.push({name:'3000 XP + 2 zlaté žetony + 100 žetonů',kind:'xp'});}});
+    if(r){if(!PROG.data.owned.includes(r.id))PROG.data.owned.push(r.id);got.push(r);}else{lines.push(['Odměna eventu: 3000 XP',3000]);gt+=1;tk+=50;got.push({name:'3000 XP + zlatý žeton + 50 žetonů',kind:'xp'});}});
   return{ep,epl,pts:st.pts,got,tok:tk,gtok:gt};}
 // ---- event items scattered on the island during Battle royale ----
 const evItems=[];
