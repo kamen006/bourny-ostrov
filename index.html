@@ -442,7 +442,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
   <div id="evCal" class="overlay" hidden style="background:rgba(8,5,20,.95);z-index:22">
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h2 class="logo" style="font-size:30px;margin:0">KALENDÁŘ EVENTŮ</h2><button class="btn ghost" id="evCalClose">Zpět</button></div>
-      <p class="note">Každý měsíc běží jiný event: má vlastní bonus, mapu, 3 výzvy a skin, který jde získat jen v tom měsíci. Kalendář je připravený na 5 let dopředu.</p>
+      <p class="note">Každý měsíc běží jiný event a každý rok jsou eventy úplně jiné (60 různých za 5 let). Každý má vlastní bonus, mapu, výzvy a skin, který jde získat jen v tom měsíci, a přidá do sbírky 8–9 nových skinů. Kalendář je připravený na 5 let dopředu.</p>
       <div id="evCalBody"></div>
     </div>
   </div>
@@ -4289,11 +4289,78 @@ const EV_MOD_ORDER=['xp2','loot','speed','grav'];
 const EV_FIXED={3:'speed',6:'speed',7:'grav',9:'loot',11:'xp2'};
 const EV_TIERS=[{p:55,k:'title',t:'Titul'},{p:135,k:'pick',t:'Krumpáč'},{p:230,k:'glider',t:'Kluzák'},{p:350,k:'skin',t:'Skin'},{p:480,k:'glow',t:'Zářivý skin'},{p:640,k:'xp',t:'3000 XP + 2 zlaté žetony'}];
 const EV_ICON={title:'🏷️',pick:'⛏️',glider:'🪂',skin:'🧍',glow:'✨',xp:'⭐'};
+// ---- every year each month has a different event: years 2–5 bring new themes (year 1 uses EV_THEMES) ----
+// [name, description, map, colour, item, item name, title, pickaxe, glider, "of what" for the new skins' names]
+const EV_GEN0=['ledu','srdcí','jara','chaosu','květů','pláže','léta','hvězd','sklizně','strašidel','bažin','svátků'];
+const EV_VAR=[
+ [['Polární záře','Nebe se vlní zelenými světly.','night',0x3affb0,'star','polární hvězdy','Strážce záře','Polární hůl','Křídlo záře','záře'],
+  ['Sněhová bitva','Celý ostrov se koulije. Kdo nemá sníh za límcem, nehraje.','winter',0xbfe8ff,'snowflake','sněhové vločky','Koulovač','Sněhová lopata','Sněžné saně','sněhu'],
+  ['Mrazivá výprava','Výprava na nejchladnější konec ostrova.','winter',0x5a8aff,'snowflake','ledové krystaly','Polárník','Ledová sekera','Polární balón','mrazu'],
+  ['Zimní olympiáda','Sjezdovky, skokanské můstky a zlaté medaile.','winter',0xffd23f,'star','zlaté medaile','Olympionik','Hokejka','Skokanský kluzák','olympiády']],
+ [['Karneval masek','Ostrovem táhne průvod masek a konfet.','candy',0xff2fd0,'star','karnevalové hvězdy','Král karnevalu','Karnevalová hůlka','Konfetový kluzák','karnevalu'],
+  ['Čokoládová horečka','Řeky z čokolády a sladké truhly.','candy',0x7a4a2a,'heart','čokoládová srdíčka','Čokoládník','Čokoládová palice','Čokoládový balón','čokolády'],
+  ['Ledové srdce','Zamrzlá láska na zasněženém ostrově.','winter',0xff6aa8,'heart','ledová srdíčka','Srdce z ledu','Krystalová růže','Růžový led','ledového srdce'],
+  ['Masopust','Koblihy, pentle a maškary v každé vesnici.','classic',0xffa02e,'gift','masopustní balíčky','Maškara','Maškarní hůl','Pentlový kluzák','masopustu']],
+ [['Ptačí návrat','Ptáci se vracejí z jihu a všude zpívají.','classic',0x4ac8ff,'flower','pupeny','Ptačí hlídka','Ptačí budka','Vlaštovka','ptáků'],
+  ['Deštivý týden','Prší a prší, louže jsou všude.','classic',0x4a8ad8,'orb','dešťové kapky','Pán deště','Deštná hůl','Dešťový mrak','deště'],
+  ['Vítání slunce','První teplé paprsky po zimě.','classic',0xffe14d,'sun','sluneční paprsky','Sluneční posel','Sluneční žezlo','Sluneční drak','slunce'],
+  ['Velký úklid','Ostrov se uklízí a všude se hledají ztracené věci.','classic',0x7ad0c8,'gift','ztracené věci','Uklízeč ostrova','Koště čistoty','Prachový kluzák','úklidu']],
+ [['Velikonoční hon','Malovaná vajíčka jsou schovaná po celém ostrově.','classic',0xffa8e0,'gift','malovaná vajíčka','Lovec vajíček','Pomlázka','Zaječí kluzák','Velikonoc'],
+  ['Obrácený ostrov','Všechno je naruby a nic nedává smysl.','toxic',0x2fd3c7,'star','obrácené hvězdy','Vzhůru nohama','Obrácená palice','Převrácený kluzák','naruby'],
+  ['Duhové přeháňky','Po každém dešti vyleze duha.','candy',0xff6b3d,'orb','kousky duhy','Duhový lovec','Duhová hůl','Duhový oblouk','duhy'],
+  ['Žabí sněm','Žáby z celého ostrova se sešly u rybníka.','toxic',0x5fd35a,'orb','leknínové perly','Žabí král','Rákosová hůl','Leknínový kluzák','žab']],
+ [['Májová noc','Teplá noc plná svítících květů.','night',0xc85aff,'flower','svítící květy','Májový poutník','Májka','Noční motýl','máje'],
+  ['Včelí slavnost','Včely slaví a všude kape med.','classic',0xffc22e,'flower','kapky medu','Včelař','Medová lžíce','Včelí kluzák','medu'],
+  ['Rytířský turnaj','Na ostrově se konají rytířské souboje.','classic',0x9aa8b8,'star','rytířské erby','Vítěz turnaje','Turnajové kopí','Praporový kluzák','turnaje'],
+  ['Zahradní slavnost','Zahrady jsou plné jahod.','classic',0x4be37f,'apple','jahody','Zahradní mistr','Zahradní hrábě','Listový balón','zahrad']],
+ [['Pirátský poklad','Piráti zakopali poklad někde na ostrově.','desert',0xc8a040,'gift','zlaté dukáty','Pirátský kapitán','Pirátská šavle','Pirátská plachta','pirátů'],
+  ['Korálový útes','Moře je průzračné a útes plný perel.','desert',0xff7a8a,'shell','perly','Potápěč roku','Korálová hůl','Medúzový kluzák','útesu'],
+  ['Surfařské léto','Obří vlny a surfaři na každé pláži.','desert',0x2fd3ff,'shell','surfařské mušle','Král vln','Surfové veslo','Vlnový kluzák','vln'],
+  ['Ostrov sopek','Sopky se probudily a teče láva.','volcano',0xff4a1a,'sun','žhavé kameny','Pán lávy','Lávová palice','Ohnivý kluzák','lávy']],
+ [['Táborové léto','Stany, táboráky a stezka odvahy.','classic',0xe8781a,'sun','táborové ohníčky','Táborník','Táborová sekerka','Stanový kluzák','tábora'],
+  ['Pouštní karavana','Karavana velbloudů putuje přes písek.','desert',0xd8a040,'shell','pouštní růže','Pán karavany','Beduínská hůl','Létající koberec','pouště'],
+  ['Zmrzlinové léto','Je horko a všichni chtějí zmrzlinu.','candy',0xffb3dc,'heart','kopečky zmrzliny','Zmrzlinář','Zmrzlinová lžíce','Kornoutový kluzák','zmrzliny'],
+  ['Letní olympiáda','Běh, skok a hod – a zlaté medaile.','classic',0xffd23f,'star','zlaté medaile','Sprinter','Štafetový kolík','Sportovní kluzák','sportu']],
+ [['Vesmírná mise','Na ostrov spadly kusy rakety.','night',0x7ff3ff,'star','kousky raket','Astronaut roku','Vesmírný klíč','Raketový kluzák','vesmíru'],
+  ['Noc světlušek','Tisíce světlušek svítí v trávě.','night',0xd0ff6a,'orb','světlušky','Strážce světel','Světluškový lampion','Svítící kluzák','světlušek'],
+  ['Mimozemšťané','Nad ostrovem přistály létající talíře.','toxic',0x9aff3a,'orb','zelené krystaly','Kontakt navázán','Paprsková hůl','Talíř z vesmíru','mimozemšťanů'],
+  ['Sluneční zatmění','Slunce zmizelo a ostrov ztichl.','night',0xffb02e,'sun','sluneční střípky','Stín slunce','Zatmělá hůl','Korónový kluzák','zatmění']],
+ [['Houbařská sezóna','Les je plný hub.','autumn',0xc8541a,'apple','houby','Houbař','Houbařský nůž','Muchomůrkový kluzák','hub'],
+  ['Školní výlet','Celá třída vyrazila na ostrov.','classic',0x2f6fd8,'gift','ztracené sešity','Premiant','Pravítko','Papírový drak','školy'],
+  ['Vinobraní','Sklízí se hrozny na celém ostrově.','autumn',0x8a2a6a,'apple','hrozny','Vinař','Vinařský nůž','Hroznový balón','vinobraní'],
+  ['Drakiáda','Fouká vítr a nebe je plné draků.','autumn',0xff8a1a,'star','pentle z draků','Pán draků','Drakova kotva','Pouťový drak','draků']],
+ [['Upíří hrad','Z hradu na kopci létají netopýři.','night',0xc81a2a,'pumpkin','krvavé dýně','Hrabě noci','Upíří hůl','Netopýří plášť','upírů'],
+  ['Čarodějnický sabat','Čarodějnice vaří lektvary.','night',0x6a2aff,'orb','lektvary','Velká čarodějka','Čarodějné koště','Kotlíkový kluzák','čarodějnic'],
+  ['Kostlivcův ples','Kostlivci tančí do rána.','night',0xeeeee0,'pumpkin','tančící dýně','Kostlivý tanečník','Kostěná hůl','Kostěné křídlo','kostlivců'],
+  ['Dýňový obr','Na polích vyrostly obří dýně.','autumn',0xff7a1a,'pumpkin','obří dýně','Dýňový král','Dýňová palice','Dýňový balón','dýní']],
+ [['Bouřkový týden','Hromy, blesky a liják.','night',0x5a6aff,'orb','blesky v lahvi','Pán bouře','Hromová palice','Bleskový kluzák','bouře'],
+  ['Podzemní doly','Pod ostrovem se otevřely staré doly.','volcano',0xb5bdc7,'gift','drahokamy','Horník','Hornický krumpáč','Důlní kluzák','dolů'],
+  ['Lucerničky','Večerní průvod s lampiony.','night',0xffc22e,'orb','lucerničky','Strážce světla','Lucernová hůl','Lampionový kluzák','luceren'],
+  ['Ztracená civilizace','Z písku vykoukly prastaré chrámy.','desert',0x2fb8a8,'star','starověké mince','Archeolog','Prastaré žezlo','Kamenný kluzák','pradávna']],
+ [['Ledové království','Ostrov se proměnil v ledový palác.','winter',0x7ff3ff,'snowflake','ledové krystaly','Ledový monarcha','Žezlo mrazu','Ledový drak','království'],
+  ['Perníková chaloupka','Všechno voní perníkem.','candy',0xb8743a,'gift','perníčky','Perníkář','Perníková vařečka','Perníkový kluzák','perníku'],
+  ['Silvestrovský ohňostroj','Celý měsíc praskají rachejtle.','night',0xff2fd0,'star','rachejtle','Pán ohňostroje','Prskavka','Ohňostrojový kluzák','ohňostroje'],
+  ['Severní pól','Na ostrově přistála pošta ze severního pólu.','winter',0xd8242a,'gift','ztracené dopisy','Pošťák z pólu','Pólová hůl','Sobí spřežení','pólu']]];
+function evTheme(m,v){const T=EV_THEMES[m];if(!v)return Object.assign({},T,{gen:EV_GEN0[m]});const V=EV_VAR[m][v-1];
+  return Object.assign({},T,{n:V[0],d:V[1]+' Sbírej '+V[5]+'.',map:V[2],c:V[3],item:V[4],itemN:V[5],title:V[6],gen:V[9],
+    pick:Object.assign({},T.pick,{n:V[7],t:V[3]}),glider:Object.assign({},T.glider,{n:V[8],c:new THREE.Color(V[3]).lerp(new THREE.Color(0xffffff),0.3).getHex(),e:V[3]})});}
+// ---- 500 new skins that come with the events: each event adds 8 or 9 of them to the collection (shop, drops, lucky chests) ----
+const EVC_NOUN=['Strážce','Lovec','Rytíř','Poutník','Kapitán','Čaroděj','Liška','Sova','Vlk','Medvěd','Princezna','Kouzelnice','Tulák','Hrdina','Posel','Bojovník','Panda','Drak','Ninja','Pilot','Kocour','Víla','Robot','Duch'];
+const EVC_R=[1,1,2,2,3,3,4,5,2];
+function evcSkins(e,T,n){let h=(e.i+1)*2654435761>>>0;const R=()=>(h=(h*1103515245+12345)>>>0)/4294967296;const out=[];const used=new Set();
+  const pool=[...new Set(T.skins.flatMap(s=>s[2]))];const base=new THREE.Color(T.c).getHSL({});
+  for(let k=0;out.length<n&&k<200;k++){const noun=EVC_NOUN[Math.floor(R()*EVC_NOUN.length)];if(used.has(noun))continue;used.add(noun);const r=EVC_R[out.length];
+    const c=new THREE.Color().setHSL((base.h+(R()-0.5)*0.18+1)%1,Math.min(1,0.45+R()*0.45),0.3+R()*0.4),c2=new THREE.Color(T.c).lerp(new THREE.Color(0xffffff),R()*0.4);
+    const acc=[pool[Math.floor(R()*pool.length)]];if(r>=2)acc.push(pick2(pool.concat(C_BACK),R));if(r>=3)acc.push(pick2(pool.concat(C_HEAD),R));if(r>=4)acc.push('aura');if(r>=5)acc.push('stars');
+    out.push({id:'ec'+e.id.slice(2)+'-'+out.length,kind:'skin',coll:true,name:noun+' '+T.gen,r,suit:c.getHex(),pants:c.clone().multiplyScalar(0.5).getHex(),light:c2.getHex(),visor:new THREE.Color().setHSL(R(),0.9,0.6).getHex(),
+      acc:[...new Set(acc)],accCol:c2.getHex(),glow:r>=5,price:C_PRICE[r],evNew:e,evName:e.name});}
+  return out;}
+function pick2(a,R){return a[Math.floor(R()*a.length)];}
 const EVENTS=[];
 const EV_PSH=[['crystal','sword'],['lollipop','icecream'],['shovel','carrot'],['banana','mic'],['broom','icecream'],['oar','fish'],['torch','axe'],['crystal','trident'],['axe','pan'],['bone','broom'],['torch','crystal'],['lollipop','key']];
 const EV_GSH=[['owl','cloud'],['balloon','butterfly'],['leaf','butterfly'],['duck','ufo'],['butterfly','balloon'],['umbrella','whale'],['dragon','rocket'],['ufo','rocket'],['eagle','leaf'],['bat','owl'],['cloud','shark'],['fox','carpet']];
-for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=EV_THEMES[m];const sk=T.skins[v];
-  const mod=EV_FIXED[m]||EV_MOD_ORDER[(m+v)%4];const k=1+v*0.2;const id=`${y}-${m+1}`;
+for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_START[1]+i)%12,v=Math.floor(i/12);const T=evTheme(m,v);const sk=T.skins[v];
+  const mod=(v?null:EV_FIXED[m])||EV_MOD_ORDER[(m*3+v)%4];const k=1+v*0.2;const id=`${y}-${m+1}`;
   const sc=new THREE.Color(sk[1]);const light=sc.clone().lerp(new THREE.Color(0xffffff),0.55).getHex(),pants=sc.clone().multiplyScalar(0.5).getHex();
   const e={id:'ev'+id,y,m,v,i,name:T.n+' '+y,theme:T.n,desc:T.d,map:T.map,mod,c:T.c,item:T.item,itemN:T.itemN};
   const base={ev:e,evName:e.name};
@@ -4306,7 +4373,10 @@ for(let i=0;i<60;i++){const y=EV_START[0]+Math.floor((EV_START[1]+i)/12),m=(EV_S
   const extra=[{t:'Otevři %n truhel',k:'chests',n:18},{t:'Postav %n dílů',k:'builds',n:100},{t:'Dostaň se %n× do top 10',k:'top10',n:4},{t:'Vyhraj %n zápas',k:'wins',n:1},{t:'Odehraj %n zápasy v Bedwars',k:'bw',n:2}];
   const ex=[extra[(m+v)%5],extra[(m+v+2)%5]];
   e.chal=[{t:'Vyřaď %n soupeřů',k:'kills',n:15},{t:'Odehraj %n zápasů',k:'games',n:6},{t:'Sesbírej %n '+T.itemN,k:'items',n:20},...ex].map(c=>{const n=c.k==='wins'||c.k==='bw'?c.n:Math.round(c.n*k);return{t:c.t.replace('%n',n),k:c.k,n};});
+  e.newSkins=evcSkins(e,T,i<20?9:8);
   EVENTS.push(e);}
+// the event skins join the collection on the first day of their event and stay there for good
+const EV_NEW=EVENTS.flatMap(e=>e.newSkins);{const now=new Date();for(const s of EV_NEW)if(new Date(s.evNew.y,s.evNew.m,1)<=now)COLL.push(s);}
 function COS(kind){
   if(kind==='skin')return SKINS.concat(...EVENTS.map(e=>[e.skin,e.glow]),COLL,GOLD);
   if(kind==='pick')return LEVEL_PICKS.concat(EVENTS.map(e=>e.pick),PICKS_C);
@@ -4405,23 +4475,24 @@ buildLandmarks();
 function renderEventBanner(){const e=currentEvent();const el=$('eventBanner');
   if(!e){const n=nextEvent();if(!n){el.hidden=true;return;}el.hidden=false;const dl=Math.ceil((new Date(n.y,n.m,1)-new Date())/864e5);el.style.setProperty('--evc','#8a8aa8');
     el.innerHTML=`<div class="evHead"><span class="evTag">PŘESTÁVKA</span><b>Přestávka mezi eventy</b><span class="evLeft">další event za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
-    <div class="evDesc">Každý event běží od 1. do 15. dne v měsíci, potom je půl měsíce přestávka. Další event <b>${esc(n.name)}</b> začne <b>1. ${esc(MONTHS_GEN[n.m])}</b> a přinese skin <b style="color:#ffb02e">${esc(n.skin.name)}</b>, ${esc(n.pick.name)}, ${esc(n.glider.name)} a na ostrově postaví <b>${esc(LM_NAMES[n.m])}</b>.</div>
+    <div class="evDesc">Každý event běží od 1. do 15. dne v měsíci, potom je půl měsíce přestávka. Další event <b>${esc(n.name)}</b> začne <b>1. ${esc(MONTHS_GEN[n.m])}</b> a přinese skin <b style="color:#ffb02e">${esc(n.skin.name)}</b>, ${esc(n.pick.name)}, ${esc(n.glider.name)} a na ostrově postaví <b>${esc(LM_NAMES[n.m])}</b>. Do sbírky přidá <b>${n.newSkins.length} nových skinů</b> (třeba ${n.newSkins.slice(0,3).map(s=>esc(s.name)).join(', ')}).</div>
     <div class="evDesc">Mezitím sbírej skiny, krumpáče a kluzáky ze zápasů a z obchodu. · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
     $('evCalBtn').addEventListener('click',openEvCal);return;}el.hidden=false;const st=evProgress();const M=BR_MAPS.find(m=>m.id===e.map);const dl=eventDaysLeft();
   const col='#'+new THREE.Color(e.c).getHexString();el.style.setProperty('--evc',col);const max=EV_TIERS[EV_TIERS.length-1].p;
   el.innerHTML=`<div class="evHead"><span class="evTag">EVENT · ${MONTHS_CS[e.m]} ${e.y}</span><b>${esc(e.name)}</b><span class="evLeft">končí za ${dl} ${dl===1?'den':dl<5?'dny':'dní'}</span></div>
   <div class="evDesc">${esc(e.desc)} <b>Bonus: ${EV_MODS[e.mod].t}.</b> Event běží do 15. ${esc(MONTHS_GEN[e.m])}, pak je přestávka. Mapa Battle royale „Náhodná“ je teď <b>${esc(M?M.name:'')}</b>.</div>
   <div class="evDesc">🏛️ <b>Proměna ostrova:</b> tento event na ostrově postavil <b>${esc(LM_NAMES[e.m])}</b> se vzácnou truhlou – zůstane tam i po eventu. Na ostrově už stojí: ${LANDMARKS.map(l=>esc(l.name)).join(', ')||'zatím nic'}.</div>
+  <div class="evDesc">🆕 <b>Nové skiny:</b> event přidal do sbírky ${e.newSkins.length} nových skinů – ${e.newSkins.map(s=>esc(s.name)).join(', ')}. Během eventu jsou všechny v obchodě, potom padají ze zápasů a z truhel štěstí. · <button class="linkBtn" id="evNewBtn">Ukázat v obchodě</button></div>
   <div class="evTrack"><div class="evBar"><i style="width:${Math.min(100,st.pts/max*100)}%"></i></div><span class="evPts"><b>${st.pts}</b> / ${max} bodů eventu</span></div>
   <div class="evTiers">${EV_TIERS.map((t,i)=>{const r=tierReward(e,t);return `<button class="evTier${st.tiers[i]?' got':''}" data-i="${i}"><span class="evIc">${r&&r.name.includes('(zlatý)')?'🥇':EV_ICON[t.k]}</span><b>${esc(r?r.name:t.t)}</b><span>${st.tiers[i]?'✅ Získáno':t.p+' bodů'}</span></button>`;}).join('')}</div>
   <div class="evChal">${e.chal.map((c,i)=>`<span class="${st.done[i]?'done':''}">${st.done[i]?'✅':'⭐'} ${esc(c.t)} <em>${st.p[i]}/${c.n}</em></span>`).join('')}</div>
   <div class="evDesc">Body eventu dostaneš za každý zápas, vyřazení, umístění, za sebrané <b>${esc(e.itemN)}</b> (svítí na ostrově v Battle royale) a 30 za každou eventovou výzvu. · <button class="linkBtn" id="evCalBtn">Kalendář eventů na 5 let</button></div>`;
-  $('evCalBtn').addEventListener('click',openEvCal);
+  $('evCalBtn').addEventListener('click',openEvCal);$('evNewBtn').addEventListener('click',()=>openLocker('shop',e.newSkins[0].id));
   for(const b of el.querySelectorAll('.evTier'))b.addEventListener('click',()=>{const t=EV_TIERS[+b.dataset.i];const r=tierReward(e,t);if(!r)return;openLocker(r.kind||'skin',r.id);});}
 function openEvCal(){const cur=currentEvent();const P=PROG.data;const owned=P.owned||[];let html='',yr=null;const now0=new Date();
   for(const e of EVENTS){if(e.y!==yr){if(yr!==null)html+='</div>';yr=e.y;html+=`<h3 class="evYear">${yr}</h3><div class="evGrid">`;}
     const now=cur&&cur.id===e.id;const past=new Date(e.y,e.m+1,1)<=now0;const col='#'+new THREE.Color(e.c).getHexString();const n=[e.title,e.pick,e.glider,e.skin,e.glow].filter(r=>owned.includes(r.id)).length;
-    html+=`<div class="evCell${now?' now':''}${past?' past':''}" style="border-left:4px solid ${col}"><span class="evM">${MONTHS_CS[e.m]} · 1.–15.</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b></span><span>+ ${esc(e.pick.name.replace(' '+e.y,''))}, ${esc(e.glider.name.replace(' '+e.y,''))}, titul</span><span>🏛️ Na ostrově zůstane: ${esc(LM_NAMES[e.m])}</span>${n?`<span style="color:var(--hp)">Získáno ${n}/5 odměn</span>`:''}${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
+    html+=`<div class="evCell${now?' now':''}${past?' past':''}" style="border-left:4px solid ${col}"><span class="evM">${MONTHS_CS[e.m]} · 1.–15.</span><b>${esc(e.theme)}</b><span>${EV_MODS[e.mod].t}</span><span>Skin: <b style="color:#ffb02e">${esc(e.skin.name)}</b></span><span>+ ${esc(e.pick.name.replace(' '+e.y,''))}, ${esc(e.glider.name.replace(' '+e.y,''))}, titul</span><span>🆕 ${e.newSkins.length} nových skinů do sbírky</span><span>🏛️ Na ostrově zůstane: ${esc(LM_NAMES[e.m])}</span>${n?`<span style="color:var(--hp)">Získáno ${n}/5 odměn</span>`:''}${now?'<span class="evNow">PRÁVĚ BĚŽÍ</span>':''}</div>`;}
   $('evCalBody').innerHTML=html+'</div>';$('evCal').hidden=false;$('evCal').scrollTop=0;
   const n=$('evCal').querySelector('.evCell.now');if(n)n.scrollIntoView({block:'center'});}
 $('evCalClose').addEventListener('click',()=>{$('evCal').hidden=true;});
@@ -4485,13 +4556,13 @@ function shopToday(){const d=new Date();let h=(d.getFullYear()*372+d.getMonth()*
   const want=[1,1,2,2,3,4+(R()%10<3?1:0)];for(const r of want){const c=pool.filter(x=>x.r===r&&!out.includes(x));if(c.length)out.push(c[R()%c.length]);}
   const g=[];const gp=GOLD.slice();for(let k=0;k<3;k++){const x=gp.splice(R()%gp.length,1)[0];g.push(x);}
   const pk=[],pp=PICKS_C.slice();for(let k=0;k<3;k++)pk.push(pp.splice(R()%pp.length,1)[0]);const gl=[],gg=GLIDERS_C.slice();for(let k=0;k<3;k++)gl.push(gg.splice(R()%gg.length,1)[0]);return{skins:out,gold:g,picks:pk,gliders:gl};}
-function renderShop(){const P=PROG.data;lockTabsUI();const S=shopToday();const all=S.skins.concat(S.gold,S.picks,S.gliders);const sel=all.find(s=>s.id===LOCK.sel)||all[0];
+function renderShop(){const P=PROG.data;lockTabsUI();const S=shopToday();const ce=currentEvent();const EN=ce?ce.newSkins:[];const all=S.skins.concat(S.gold,S.picks,S.gliders,EN);const sel=all.find(s=>s.id===LOCK.sel)||all[0];
   const hex=c=>'#'+new THREE.Color(c).getHexString();const mid=new Date();mid.setHours(24,0,0,0);const hrs=Math.ceil((mid-new Date())/36e5);
   const card=s=>{const own=P.owned.includes(s.id);const R=RARITY_N[s.r];const base=s.gold?(ALL_SKINS().find(x=>x.id===s.base)):null;const needBase=s.gold&&!PROG.has(base);
     return `<button class="skin${own?' on':''}${sel.id===s.id?' sel':''}" data-id="${s.id}"><span class="rar" style="background:${s.gold?'#ffd23f':R[1]}">${s.gold?'Zlatý':R[0]}</span><span>${esc(s.name)}</span><span class="sw">${(s.kind==='pick'?[s.d.h,s.d.t,s.d.tip]:s.kind==='glider'?[s.d.c,s.d.e]:[s.suit,s.light,s.visor]).map(c=>`<i style="background:${hex(c)}"></i>`).join('')}</span>
       <span class="lv">${own?'✔ Máš ho':s.gold?(needBase?'🔒 Nejdřív získej: '+esc(base?base.name:''):`🥇 ${s.gprice} zlatých žetonů`):`🪙 ${s.price} žetonů`}</span></button>`;};
   const lk=k=>{const L=LUCKY[k];return `<button class="skin lucky${k==='gold'?' lgold':''}" data-lucky="${k}"><span class="rar" style="background:${k==='gold'?'#ffd23f':'#b85cff'}">Náhoda</span><span>${L.name}</span><span class="sw"><em class="tt" style="font-size:30px">${k==='gold'?'🌟':'🎁'}</em></span><span class="lv">${k==='gold'?'🥇 '+L.price+' zlaté žetony · epický a lepší':'🪙 '+L.price+' žetonů · náhodná věc'}</span></button>`;};
-  $('skinGrid').innerHTML=`<div class="shopHead">Truhly štěstí – náhodný skin, krumpáč nebo kluzák, který ještě nemáš</div>`+lk('tok')+lk('gold')+`<div class="shopHead">Nabídka se mění každý den · nová za ${hrs} h</div>`+S.skins.map(card).join('')+`<div class="shopHead">Zlatý pult – zlatá verze skinu, který už máš</div>`+S.gold.map(card).join('')+`<div class="shopHead">Krumpáče</div>`+S.picks.map(card).join('')+`<div class="shopHead">Kluzáky</div>`+S.gliders.map(card).join('');
+  $('skinGrid').innerHTML=(EN.length?`<div class="shopHead">🆕 Nové skiny eventu ${esc(ce.name)} – v obchodě jen do 15. ${MONTHS_GEN[ce.m]}, pak už jen náhodou</div>`+EN.map(card).join(''):'')+`<div class="shopHead">Truhly štěstí – náhodný skin, krumpáč nebo kluzák, který ještě nemáš</div>`+lk('tok')+lk('gold')+`<div class="shopHead">Nabídka se mění každý den · nová za ${hrs} h</div>`+S.skins.map(card).join('')+`<div class="shopHead">Zlatý pult – zlatá verze skinu, který už máš</div>`+S.gold.map(card).join('')+`<div class="shopHead">Krumpáče</div>`+S.picks.map(card).join('')+`<div class="shopHead">Kluzáky</div>`+S.gliders.map(card).join('');
   for(const b of $('skinGrid').querySelectorAll('.skin'))b.addEventListener('click',()=>{if(b.dataset.lucky)return openLucky(b.dataset.lucky);LOCK.sel=b.dataset.id;renderShop();});
   const own=P.owned.includes(sel.id);renderChal();const bs=sel.gold?ALL_SKINS().find(x=>x.id===sel.base):null;
   $('skinName').textContent=sel.name;
