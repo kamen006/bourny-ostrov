@@ -109,6 +109,11 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .slot .n{position:absolute;top:3px;left:6px;font-family:var(--display);font-size:11px;color:var(--dim)}
 .slot .m{position:absolute;top:3px;right:6px;font-size:11px;color:var(--fg)}
 .slot.on{border-color:#fff;transform:translateY(-4px)}
+.hotbar .slot{width:86px;height:70px}
+.slot.pic{background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--rc,#888) 35%,transparent),var(--panel) 72%)}
+.slot img{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:80px;height:46px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 1.5px #ffffffb0) drop-shadow(0 2px 2px #000a)}
+.slot .wn{position:relative;font-size:9.5px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.pic .wn{text-shadow:0 1px 2px #000}
 .slot .r{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 5px 5px}
 .bslot{width:58px;height:44px;border-radius:7px;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:11px;font-weight:700}
 .bslot kbd{margin:0 0 2px}
@@ -132,6 +137,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
 .mapHint{font-weight:700;background:var(--panel);padding:6px 12px;border-radius:6px;text-align:center}
 .mapHint:empty{display:none}
 .split .slot{width:50px;height:46px;font-size:9px;padding:3px 4px}
+.split .hotbar .slot{width:64px;height:54px}.split .slot img{width:58px;height:32px;top:9px}.split .slot .wn{font-size:8px}
 .split .slot .m{font-size:9px}
 .split .bslot{width:46px;height:38px;font-size:9px}
 .split .mini{width:130px;height:130px}
@@ -1076,7 +1082,8 @@ const gunMats={body:new THREE.MeshLambertMaterial({color:0x2d3038}),metal:new TH
 function makeGun(kind,rar){
   const g=new THREE.Group();const acc=pkMat.rar[rar];const M=gunMats;
   const B=(w,h,d,m,x,y,z)=>{const mm=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mm.position.set(x,y,z);mm.castShadow=true;g.add(mm);return mm;};
-  if(kind==='pistol'){B(.1,.14,.42,M.body,0,0,-.08);B(.09,.24,.11,M.body,0,-.15,.06);B(.105,.035,.3,acc,0,.08,-.1);B(.04,.04,.08,M.metal,0,.02,-.32);}
+  if(kind==='pistol'){B(.1,.14,.42,M.body,0,0,-.08);B(.09,.24,.11,M.body,0,-.15,.06);B(.105,.035,.3,acc,0,.08,-.1);B(.04,.04,.08,M.metal,0,.02,-.32);
+    B(.03,.03,.03,M.metal,0,.11,-.27);B(.06,.03,.03,M.metal,0,.11,.08);B(.04,.05,.05,M.metal,0,.09,.14);B(.03,.022,.16,M.metal,0,-.11,-.06);B(.03,.07,.022,M.metal,0,-.08,-.14);B(.02,.06,.02,M.metal,0,-.08,-.04);B(.095,.03,.1,acc,0,-.25,.06);}
   else if(kind==='smg'){B(.11,.17,.6,M.body,0,0,-.12);B(.06,.06,.25,M.metal,0,.02,-.52);B(.08,.3,.09,M.body,0,-.21,-.12);B(.07,.12,.24,M.body,0,-.02,.28);B(.115,.04,.42,acc,0,.09,-.12);B(.05,.06,.06,M.metal,0,.13,.05);}
   else if(kind==='ar'){B(.12,.19,.78,M.body,0,0,-.15);B(.055,.055,.42,M.metal,0,.03,-.74);B(.09,.3,.13,acc,0,-.22,-.15);B(.1,.17,.34,M.body,0,-.03,.38);B(.07,.09,.24,M.metal,0,.15,-.08);B(.03,.03,.04,M.lens,0,.15,-.21);B(.125,.04,.3,acc,0,.1,-.42);B(.08,.18,.08,M.body,0,-.16,.1);}
   else if(kind==='shotgun'){B(.12,.17,.5,M.body,0,0,-.05);B(.085,.085,.62,M.metal,0,.03,-.6);B(.11,.11,.24,M.wood,0,-.06,-.5);B(.11,.19,.38,M.wood,0,-.05,.36);B(.125,.04,.32,acc,0,.09,-.05);}
@@ -2584,7 +2591,20 @@ function layoutViews(){
   views.forEach((v,i)=>{v.root.style.left=(i*100/n)+'%';v.root.style.width=(100/n)+'%';v.root.classList.toggle('split',n>1);
     v.el.ptag.textContent=n>1?(i===0?'HRÁČ 1':'HRÁČ 2'):'';if(n>1)v.el.ptag.style.color=i===0?'#ffb070':'#7ff0e6';});
 }
-function setT(v,key,el,html){if(v.sig[key]!==html){v.sig[key]=html;el.innerHTML=html;}}
+function setT(v,key,el,html){if(v.sig[key]!==html){v.sig[key]=html;el.innerHTML=html;for(const im of el.querySelectorAll('img[data-ic]'))im.src=ICON.cache[im.dataset.ic]||'';return true;}return false;}
+// ---- inventory pictures: the real 3D weapon models (and your own pickaxe) rendered once into small images ----
+const ICON={r:null,scene:null,cam:null,cache:{}};
+function iconOf(key,build){if(key in ICON.cache)return ICON.cache[key]?key:null;
+  try{if(!ICON.r){const cv=document.createElement('canvas');cv.width=160;cv.height=96;ICON.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});ICON.r.setPixelRatio(1);ICON.r.setSize(160,96,false);
+      ICON.scene=new THREE.Scene();ICON.scene.add(new THREE.HemisphereLight(0xffffff,0x6a5a9a,1.05));ICON.scene.add(new THREE.AmbientLight(0xffffff,0.55));const d=new THREE.DirectionalLight(0xffffff,0.85);d.position.set(2,4,5);ICON.scene.add(d);ICON.cam=new THREE.OrthographicCamera(-1,1,0.6,-0.6,0.1,60);ICON.cam.position.set(0,0,20);}
+    const wrap=new THREE.Group();wrap.add(build());ICON.scene.add(wrap);wrap.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(wrap),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());wrap.position.sub(c);
+    const hw=Math.max(s.x/2,s.y/2*160/96)*1.12;const C=ICON.cam;C.left=-hw;C.right=hw;C.top=hw*96/160;C.bottom=-hw*96/160;C.updateProjectionMatrix();
+    ICON.r.setClearColor(0x000000,0);ICON.r.render(ICON.scene,C);ICON.cache[key]=ICON.r.domElement.toDataURL('image/png');ICON.scene.remove(wrap);}
+  catch(e){ICON.cache[key]=null;}return ICON.cache[key]?key:null;}
+function gunIcon(kind,rar){return iconOf('g'+kind+rar,()=>{const o=new THREE.Group();const g=makeGun(kind,rar);g.rotation.y=-Math.PI/2;o.add(g);o.rotation.set(0.28,0,0.06);return o;});}
+function pickIcon(f){const u=f.mesh&&f.mesh.userData;if(!u||!u.pickG)return null;return iconOf('p'+f.mesh.uuid,()=>{const o=new THREE.Group();const pk=u.pickG.clone();pk.position.set(0,0,0);pk.rotation.set(0,0,0);pk.visible=true;pk.traverse(x=>x.visible=true);
+  o.add(pk);o.rotation.set(0.15,0.35,Math.PI-0.6);return o;});}
 function announceView(v,t,sub,warn){v.el.ann.innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'');v.el.ann.classList.toggle('warn',!!warn);v.el.ann.style.opacity=1;v.annT=3.2;}
 function announce(t,sub,warn){for(const v of views)announceView(v,t,sub,warn);}
 function hitMarker(v,head,kill){v.el.hit.style.color=kill?'#ff4d6d':head?'#ffd23f':'#ffffff';v.el.hit.style.opacity=1;v.hitT=0.16;}
@@ -3627,8 +3647,8 @@ function updateHUD(v,dt){
   const nt=v.nuke.state==='locked'?(MODE==='bw'?(own.team&&own.team.bunker?(own.team.bunker.vault.open?`Trezor otevřen · jádra ${own.res.core}`:`Trezor: ${own.team.bunker.vault.paid} / ${VAULT_COST} cihel`):''):`Atomový úder za ${fmtTime(unlock-matchTime)}`):v.nuke.state==='cool'?`Další atomovka za ${fmtTime(v.nuke.cd)}`:v.nuke.state==='ready'?`Atomový úder připraven <kbd>${L.nuke}</kbd>`:v.nuke.state==='aim'?(v.aimFor==='mark'?'Označuješ místo dopadu':'Vybírám cíl…'):'Atomový úder použit';
   const nt2=v.mega>0?`MEGA atomovka ×${v.mega} <kbd>${L.nuke}</kbd>`:nt;
   setT(v,'nt',E.nukeTag,nt2);E.nukeTag.classList.toggle('ready',v.nuke.state==='ready'||v.mega>0);
-  const hb=p.slots.map((s,i)=>{if(!s)return`<div class="slot"><span class="n">${i+1}</span></div>`;const def=WEAPONS[s.kind];
-    return`<div class="slot${i===p.cur&&!v.build?' on':''}"><span class="n">${i+1}</span>${def.melee?'':`<span class="m">${s.mag}</span>`}${def.name}<span class="r" style="background:${def.melee?'#666':RARITY[s.rarity].c}"></span></div>`;}).join('');
+  const hb=p.slots.map((s,i)=>{if(!s)return`<div class="slot"><span class="n">${i+1}</span></div>`;const def=WEAPONS[s.kind];const ic=def.melee?pickIcon(p):gunIcon(s.kind,s.rarity);
+    return`<div class="slot${ic?' pic':''}${i===p.cur&&!v.build?' on':''}"${def.melee?'':` style="--rc:${RARITY[s.rarity].c}"`}><span class="n">${i+1}</span>${ic?`<img data-ic="${ic}" alt="">`:''}${def.melee?'':`<span class="m">${s.mag}</span>`}<span class="wn">${def.name}</span><span class="r" style="background:${def.melee?'#666':RARITY[s.rarity].c}"></span></div>`;}).join('');
   const BN={wall:'Stěna',floor:'Podlaha',ramp:'Rampa'},BI={wall:'<i class="bi bw"></i>',floor:'<i class="bi bf"></i>',ramp:'<i class="bi br"></i>'};
   const hbB=v.build&&p===own?['wall','floor','ramp'].map((t,i)=>`<div class="slot bsl${v.buildType===t?' on':''}"><span class="n">${i+1}</span>${BI[t]}${BN[t]}</div>`).join('')+(MODE==='bw'?'<div class="sep"></div>'+BMAT_ORDER.map((m,i)=>`<div class="slot bsl mat${p.bmat===m?' on':''}${p.res[m]<BUILD_COST?' low':''}"><span class="n">${i+4}</span><span class="m">${p.res[m]}</span><i class="bi bm" style="background:${RES_COL[m]}"></i>${RES_NAME[m][0].toUpperCase()+RES_NAME[m].slice(1)}</div>`).join(''):''):null;
   setT(v,'hb',E.hotbar,hbB||hb);E.hotbar.classList.toggle('building',!!hbB);
