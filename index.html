@@ -1,4 +1,4 @@
-<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#120f1f"><style>html,body{background:#120f1f;color:#f4f0ff;margin:0}</style></head><body><title>Bouřný ostrov</title>
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#120f1f"><style>html,body{background:#120f1f;color:#f4f0ff;margin:0}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>if(navigator.serviceWorker)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></head><body><title>Bouřný ostrov</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -376,6 +376,7 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
         <button class="btn ghost" id="nukeInfoBtn">Jak fungují atomovky ve skutečnosti</button>
         <button class="btn ghost" id="bunkerInfoBtn">Jak vypadá a staví se skutečný kryt</button>
       </div>
+      <p class="note" id="installRow" hidden><button class="btn sm" id="installBtn">💻 Stáhnout do PC jako aplikaci</button> <span id="installTip" style="color:var(--dim)">Hra se pak spustí z plochy nebo nabídky Start ve vlastním okně a jde hrát i bez internetu.</span></p>
       <p class="note" id="lobbyNote"></p>
       <p class="note" id="padInfo"></p>
       <p class="note" id="gpuWarn" hidden style="color:#ffb070">Prohlížeč teď kreslí hru bez grafické karty, proto se může sekat. Grafiku jsem přepnul na Nízkou. Pomůže zapnout v prohlížeči <b>hardwarovou akceleraci</b> (Chrome: Nastavení → Systém → Používat grafickou akceleraci) a prohlížeč restartovat.</p>
@@ -4555,5 +4556,17 @@ requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
   set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,PADS,chestList:()=>chests,get pickups(){return pickups;},damageChest,openChest,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
+// ---- install as a desktop app (PWA): button appears where the browser allows installing ----
+(()=>{const $=id=>document.getElementById(id);let ev=null;const row=$('installRow'),standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const web=/github\.io$/.test(location.hostname)||!!document.querySelector('link[rel=manifest]');
+  const show=()=>{row.hidden=standalone()||!(ev||web);};
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;show();});
+  addEventListener('appinstalled',()=>{ev=null;row.hidden=true;const n=$('lobbyNote');if(n){n.textContent='Hotovo! Bouřný ostrov je nainstalovaný – najdeš ho na ploše nebo v nabídce Start.';n.style.color='var(--accent)';}});
+  $('installBtn').addEventListener('click',async()=>{
+    if(ev){ev.prompt();const r=await ev.userChoice;if(r.outcome==='accepted')row.hidden=true;ev=null;return;}
+    const ua=navigator.userAgent;$('installTip').textContent=/Firefox/.test(ua)?'Firefox na PC aplikace instalovat neumí. Otevři tuhle stránku v Chrome nebo Edge a klikni sem znovu.'
+      :/Safari/.test(ua)&&!/Chrome|Edg/.test(ua)?'V Safari: nabídka Soubor → Přidat do Docku (na iPhonu Sdílet → Přidat na plochu).'
+      :'Klikni na ikonku instalace vpravo v adresním řádku (monitor se šipkou), nebo v nabídce ⋮ zvol „Nainstalovat Bouřný ostrov“.';});
+  show();})();
 </script>
 </body></html>
