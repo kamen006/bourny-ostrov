@@ -366,7 +366,8 @@ kbd{font-family:var(--display);font-size:11px;background:var(--accent);color:var
           <div><kbd>B</kbd>tanec (vyber si ho v Šatně)</div>
           <div><b>Ničení:</b> krumpáčem, střelbou i výbuchy rozbiješ zdi, okna, střechy, bedny a sudy. Krumpáčem z nich získáš materiál, červené sudy vybuchují.</div>
           <div><b>Kluzák:</b> <kbd>Mezerník</kbd> ve vzduchu ho kdykoli otevře nebo zavře. Když ho neotevřeš, otevře se sám. Dopad bez kluzáku bolí podle výšky, ale nikdy nezabije.</div>
-          <div><b>Odpalovací pistole</b> (oranžová) tě výstřelem vymrští tam, kam se díváš – míř nahoru a letíš výš. Lidi kolem odhodí.</div>
+          <div><b>Odpalovací pistole</b> (oranžová) tě odstřelí na druhou stranu, než míříš – míř do země a letíš nahoru. <b>Odstřelovačka</b> tě zpětným rázem odhodí dozadu a zasaženého odmrští.</div>
+          <div><b>Automaty</b> (oranžové čtverečky na mapě) prodají za 150 materiálu dobrou zbraň. <b>Léčivé prameny</b> (modrá kolečka) léčí, dokud nevyschnou.</div>
           <div><b>Zlaté truhly</b> (vzácné, zlatě září) mají lepší zbraně a dvě věci navíc.</div>
           <div><b>Skákací podložky</b> (zelené tečky na mapě) tě vystřelí do vzduchu. <b>Truhly</b> jdou i rozbít.</div>
           <div><b>Zásobovací balík</b> padá na balónku do bezpečné zóny (modrý čtvereček na mapě), uvnitř je vzácná výbava.</div>
@@ -2651,7 +2652,7 @@ function clearWorld(){
 }
 let matchSeq=0;
 function newMatch(){
-  matchSeq++;clearWorld();MSTAT.chests=MSTAT.builds=MSTAT.evItems=MSTAT.streak=MSTAT.destroyed=MSTAT.drops=MSTAT.goldch=0;applyEventMods();
+  matchSeq++;clearWorld();resetIslandExtras();MSTAT.chests=MSTAT.builds=MSTAT.evItems=MSTAT.streak=MSTAT.destroyed=MSTAT.drops=MSTAT.goldch=MSTAT.vend=0;applyEventMods();
   matchOver=false;humansDone=false;matchTime=0;suddenDone=false;botNukeT=30;
   $('feed').innerHTML='';
   if(MODE==='br')setupBR();else setupBW();
@@ -2792,10 +2793,10 @@ function fire(f,aimDir,spreadMul){
   if(def.burst){f.burstQ=def.burst-1;f.burstT=0.075;f.burstDir=aimDir.clone();f.burstSpread=spreadMul||1;}
   return true;
 }
-// launch pistol: a blast under your feet throws you where you look (always upwards), and pushes away anyone standing close
+// launch pistol: the blast throws you the opposite way from where you aim (aim at the ground = straight up), and pushes away anyone standing close
 function launchSelf(f,w,aimDir){if(w.mag<=0){if(f.view){f.fireCD=0.3;sfxAt('empty',f.pos,1);}return false;}
   if(f.vehicle||f.state==='bus')return false;w.mag--;f.fireCD=1/WEAPONS.jumper.rate;const rm=RARITY[w.rarity].m;
-  const p=24*rm;f.vel.set(aimDir.x*p,Math.max(aimDir.y*p,0)+20*rm,aimDir.z*p);f.state='fall';f.launchT=f.vel.y/26+0.25;f.onGround=false;f.glClosed=false;f.fallFrom=null;f.emote=null;f.padCD=1;
+  const p=24*rm;f.vel.set(-aimDir.x*p,Math.max(-aimDir.y*p,0)+20*rm,-aimDir.z*p);f.state='fall';f.launchT=f.vel.y/26+0.25;f.onGround=false;f.glClosed=false;f.fallFrom=null;f.emote=null;f.padCD=1;
   sfxAt('explode',f.pos,0.5);if(f.view)f.view.recoil+=0.12;
   for(let k=0;k<22;k++)spawnParticle(f.pos.x,f.pos.y+0.2,f.pos.z,rnd(-4,4),rnd(0,3),rnd(-4,4),k%2?0xff7a1a:0xffd23f,rnd(0.6,1),0.9);
   for(const o of fighters){if(o===f||!o.alive||o.vehicle)continue;const dx=o.pos.x-f.pos.x,dz=o.pos.z-f.pos.z,d=Math.hypot(dx,dz);if(d<3.5&&Math.abs(o.pos.y-f.pos.y)<2.5){o.vel.x+=dx/(d||1)*14;o.vel.z+=dz/(d||1)*14;o.vel.y=Math.max(o.vel.y,9);o.onGround=false;}}
@@ -2814,6 +2815,7 @@ function shoot(f,aimDir,spreadMul){
     const end=o.clone().addScaledVector(_dir,h.t);
     if(i<3)tracer(o,end,f.view?0xfff2a8:0xffc0a0);
     if(h.kind==='fighter'){if(hostile(f,h.obj)){const dmg=def.dmg*rm*(h.head?2:1);const res=damageFighter(h.obj,dmg,f,def.name,h.head,end);anyHit=true;head=head||h.head;killed=killed||res;
+      if(def.scope&&h.obj.alive&&!h.obj.vehicle){const o2=h.obj;o2.vel.x+=_dir.x*16;o2.vel.z+=_dir.z*16;if(o2.state==='ground'){o2.state='fall';o2.vel.y=Math.max(o2.vel.y,8);o2.launchT=0.6;o2.onGround=false;o2.glClosed=true;o2.fallFrom=null;}}
       for(let k=0;k<3;k++)spawnParticle(end.x,end.y,end.z,rnd(-2,2),rnd(0,3),rnd(-2,2),0xff3355,0.35);}}
     else if(h.kind==='chest'){damageChest(h.obj,def.dmg*rm*0.5,f,end);}
     else if(destHit(h)){const P=destHit(h);damageDest(P,def.dmg*rm*0.6,f,end);if(f.view&&P.alive)dmgNumber(f.view,end,def.dmg*rm*0.6,'#c8c8d8');}
@@ -2825,6 +2827,8 @@ function shoot(f,aimDir,spreadMul){
   muzzleFlash(o,!!f.view);
   sfxAt(w.kind,f.pos,f.view?0.9:0.8);
   if(f.view){f.view.recoil+=def.pellets>1?0.05:w.kind==='sniper'?0.09:w.kind==='revolver'?0.045:0.012;if(anyHit)hitMarker(f.view,head,killed);}
+  if(def.scope&&f.view&&!f.vehicle&&f.state==='ground'){f.vel.set(-aimDir.x*20,Math.max(-aimDir.y*20,0)+7,-aimDir.z*20);f.state='fall';f.launchT=0.6;f.onGround=false;f.glClosed=true;f.fallFrom=null;
+    for(let k=0;k<8;k++)spawnParticle(f.pos.x,f.pos.y+0.1,f.pos.z,rnd(-2,2),rnd(0.5,2),rnd(-2,2),0xd8c9a0,0.6,0.8);}
   if(w.mag===0&&f.ammo[def.ammo]>0&&!f.view)startReload(f);
 }
 function tickBurst(f,dt){
@@ -3548,6 +3552,7 @@ function findInteract(p){
   for(const B of bunkers)if(B.door&&B.door.pos.distanceTo(p.pos.clone().setY(p.pos.y+1.2))<2.6)return{kind:'door',ref:B};
   if(MODE==='bw'){const bi=bunkerInteract(p);if(bi)return bi;}
   if(MODE==='bw'&&p.team&&p.team.shop&&Math.hypot(p.team.shop.x-p.pos.x,p.team.shop.z-p.pos.z)<3.2&&Math.abs(p.pos.y-p.team.shop.y)<2)return{kind:'shop'};
+  if(MODE==='br')for(const m of VENDS)if(Math.hypot(m.x-p.pos.x,m.z-p.pos.z)<2.3&&Math.abs(m.y-p.pos.y)<2)return{kind:'vend',ref:m};
   for(const v of vehicles){if(!v.alive)continue;const d=Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z);if(d<v.def.hz+1.4&&Math.abs(v.pos.y-p.pos.y)<2.5){const si=v.seats.findIndex(x=>!x);if(si>=0&&d-v.def.hz<bd){bd=d-v.def.hz;best={kind:'vehicle',ref:v,seat:si};}}}
   if(best)return best;
   for(const c of chests){const d=c.pos.distanceTo(p.pos);if(d<bd){bd=d;best={kind:'chest',ref:c};}}
@@ -3556,6 +3561,7 @@ function findInteract(p){
 }
 function interact(v){const it=v.near;if(!it)return;
   if(it.kind==='revive'){startRevive(v.f,it.ref);return;}
+  if(it.kind==='vend'){useVend(v.f,it.ref);return;}
   if(it.kind==='exit'){exitVehicle(v.f);return;}if(it.kind==='vehicle'){enterVehicle(v.f,it.ref,it.seat);return;}if(it.kind==='door'){setBunkerDoor(it.ref,!it.ref.doorOpen);return;}if(it.kind==='shop'){openShop(v);return;}
   if(it.kind==='upg'){openShop(v,UPG,'Vylepšení v krytu');return;}
   if(it.kind==='vault'){vaultDeposit(v.f);return;}
@@ -3686,6 +3692,7 @@ function updateHUD(v,dt){
     else if(n.kind==='exit')pr=`<kbd>${L.interact}</kbd>Vystoupit`;
     else if(n.kind==='door')pr=`<kbd>${L.interact}</kbd>${n.ref.doorOpen?'Zavřít':'Otevřít'} tlakové dveře`;
     else if(n.kind==='shop')pr=`<kbd>${L.interact}</kbd>Obchod`;
+    else if(n.kind==='vend')pr=n.ref.used?'Automat je prázdný':`<kbd>${L.interact}</kbd>Automat: zbraň za ${VEND_COST} materiálu`;
     else if(n.kind==='upg')pr=`<kbd>${L.interact}</kbd>Vylepšení za diamanty`;
     else if(n.kind==='revive')pr=p.useKind==='revive'?'':`<kbd>${L.interact}</kbd>Oživit ${esc(n.ref.name)}`;
     else if(n.kind==='vault')pr=`<kbd>${L.interact}</kbd>Vložit cihly do trezoru (${n.ref.vault.paid} / ${VAULT_COST})`;
@@ -3767,6 +3774,7 @@ function drawMap(v,c,big){
   for(const s of strikes){if(s.phase!=='count')continue;g.beginPath();g.arc(X(s.x),Z(s.z),NUKE.mod*k,0,6.283);g.fillStyle='rgba(255,40,40,.22)';g.fill();g.beginPath();g.arc(X(s.x),Z(s.z),NUKE.heavy*k,0,6.283);g.strokeStyle='#ff3a2a';g.lineWidth=2;g.stroke();}
   for(const z of fallouts){g.beginPath();g.arc(X(z.x),Z(z.z),z.r*k,0,6.283);g.fillStyle='rgba(125,255,90,.3)';g.fill();}
   if(MODE==='br')for(const p of PADS){g.fillStyle='#4be37f';g.beginPath();g.arc(X(p.x),Z(p.z),big?5:3,0,6.283);g.fill();}
+  if(MODE==='br'){for(const m of VENDS){g.fillStyle=m.used?'#666':'#ff7a1a';g.fillRect(X(m.x)-(big?4:2.5),Z(m.z)-(big?4:2.5),big?8:5,big?8:5);}for(const s of SPRINGS){g.fillStyle=s.cap>0?'#5ff2ff':'#4a5a60';g.beginPath();g.arc(X(s.x),Z(s.z),big?5:3,0,6.283);g.fill();}}
   if(MODE==='br')for(const d of drops)if(d.g.parent){const s=big?7:5;g.fillStyle='#45b8ff';g.strokeStyle='#fff';g.lineWidth=2;g.fillRect(X(d.x)-s,Z(d.z)-s,2*s,2*s);g.strokeRect(X(d.x)-s,Z(d.z)-s,2*s,2*s);}
   // allies
   const me=v.f.alive?v.f:(v.spec&&v.spec.alive?v.spec:v.f);
@@ -4099,7 +4107,7 @@ const CHAL_POOL=[
   {id:'t10',t:'Dostaň se do top 10 v Battle royale',k:'top10',n:1},{id:'w1',t:'Vyhraj zápas',k:'wins',n:1},
   {id:'c5',t:'Otevři 5 truhel',k:'chests',n:5},{id:'c12',t:'Otevři 12 truhel',k:'chests',n:12},
   {id:'b20',t:'Postav 20 dílů',k:'builds',n:20},{id:'b60',t:'Postav 60 dílů',k:'builds',n:60},
-  {id:'bw1',t:'Odehraj zápas v Bedwars',k:'bw',n:1},{id:'d20',t:'Znič 20 objektů (zdi, okna, bedny…)',k:'destroyed',n:20},{id:'d60',t:'Znič 60 objektů',k:'destroyed',n:60},{id:'s5',t:'Přežij celkem 10 minut',k:'surv',n:600},{id:'g1',t:'Otevři zlatou truhlu',k:'goldch',n:1},{id:'d1',t:'Otevři zásobovací balík',k:'drops',n:1},
+  {id:'bw1',t:'Odehraj zápas v Bedwars',k:'bw',n:1},{id:'d20',t:'Znič 20 objektů (zdi, okna, bedny…)',k:'destroyed',n:20},{id:'d60',t:'Znič 60 objektů',k:'destroyed',n:60},{id:'s5',t:'Přežij celkem 10 minut',k:'surv',n:600},{id:'g1',t:'Otevři zlatou truhlu',k:'goldch',n:1},{id:'v1',t:'Kup zbraň z automatu',k:'vend',n:1},{id:'d1',t:'Otevři zásobovací balík',k:'drops',n:1},
 ];
 // ---- big collectible skin collection (240 skins) and gold versions: they only drop rarely or are bought with tokens ----
 const C_ADJ=['Rychlý','Tichý','Divoký','Stříbrný','Temný','Zářivý','Bouřlivý','Mrazivý','Ohnivý','Lesní','Noční','Ranní','Kamenný','Nebeský','Mořský','Pouštní','Horský','Elektrický','Kosmický','Prastarý','Hbitý','Statečný','Tajemný','Bláznivý'];
@@ -4191,7 +4199,7 @@ const ACH_DEF=[
   {k:'coll',n:'Skiny ze sbírky',lv:[3,10,30,80,160,300,600],t:'Velký sběratel'},{k:'pcoll',n:'Krumpáče a kluzáky ze sbírky',lv:[2,8,25,60,100,168],t:'Pán výbavy'},{k:'gold',n:'Zlaté skiny',lv:[1,3,10,25],t:'Zlatá legenda'},
   {k:'lvl',n:'Úroveň',lv:[5,10,25,50,75,100],t:'Mistr ostrova'},{k:'emotes',n:'Zatančené tance',lv:[10,50,200],t:'Tanečník'},
   {k:'login',n:'Dny ve hře',lv:[3,7,30,100,365],t:'Ostrovní stálice'},{k:'destroyed',n:'Zničené objekty',lv:[25,100,500,1500,5000],t:'Demoliční četa'},{k:'drops',n:'Otevřené zásobovací balíky',lv:[1,5,20,50],t:'Lovec balíků'},
-  {k:'goldch',n:'Zlaté truhly',lv:[1,5,15,40,100],t:'Zlatokop'},{k:'lucky',n:'Otevřené truhly štěstí',lv:[1,5,20,50],t:'Šťastlivec'},{k:'quests',n:'Splněné denní výzvy',lv:[5,25,75,200],t:'Plnič výzev'}];
+  {k:'goldch',n:'Zlaté truhly',lv:[1,5,15,40,100],t:'Zlatokop'},{k:'lucky',n:'Otevřené truhly štěstí',lv:[1,5,20,50],t:'Šťastlivec'},{k:'quests',n:'Splněné denní výzvy',lv:[5,25,75,200],t:'Plnič výzev'},{k:'vend',n:'Zbraně z automatů',lv:[1,10,30,80],t:'Stálý zákazník'}];
 const ACH_TOK=[15,30,65,130,260,500,700];
 const ACH_TITLES=ACH_DEF.map(d=>({id:'tt-a-'+d.k,kind:'title',name:d.t,ach:true}));
 const LOGIN_R=[{tok:10},{tok:15},{tok:20},{tok:30},{tok:40},{tok:55},{tok:90,gtok:1}];
@@ -4225,8 +4233,8 @@ const PROG=(()=>{
     if(surv>=30)lines.push([`Přežití (${Math.floor(surv/60)}:${String(Math.floor(surv%60)).padStart(2,'0')})`,Math.round(surv*0.3)]);
     let place=0;if(MODE==='br'){place=won?1:(f.place||0);if(place&&place<=10&&!won)lines.push([`Umístění #${place}`,(11-place)*20]);}
     if(won)lines.push(['VÍTĚZSTVÍ',300]);
-    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0,destroyed:MSTAT.destroyed||0,drops:MSTAT.drops||0,goldch:MSTAT.goldch||0};
-    for(const k of ['kills','games','top10','wins','chests','builds','bw','items','destroyed','drops','goldch'])P.st[k]=(P.st[k]||0)+(ev[k]||0);P.st.best=Math.max(P.st.best||0,kills);P.st.streak=Math.max(P.st.streak||0,MSTAT.streak||0);
+    const ev={kills,games:1,top10:MODE==='br'&&place&&place<=10?1:0,wins:won?1:0,chests:MSTAT.chests,builds:MSTAT.builds,bw:MODE==='bw'?1:0,surv:Math.round(surv),items:MSTAT.evItems||0,destroyed:MSTAT.destroyed||0,drops:MSTAT.drops||0,goldch:MSTAT.goldch||0,vend:MSTAT.vend||0};
+    for(const k of ['kills','games','top10','wins','chests','builds','bw','items','destroyed','drops','goldch','vend'])P.st[k]=(P.st[k]||0)+(ev[k]||0);P.st.best=Math.max(P.st.best||0,kills);P.st.streak=Math.max(P.st.streak||0,MSTAT.streak||0);
     let chTok=0;for(const c of P.daily.list){if(c.done)continue;const d=CHAL_POOL.find(x=>x.id===c.id);c.p=Math.min(d.n,c.p+(ev[d.k]||0));if(c.p>=d.n){c.done=true;chTok+=CHAL_TOK;P.st.quests=(P.st.quests||0)+1;lines.push(['Výzva: '+d.t,250]);}}
     const evr=awardEvent(ev,lines);const e=currentEvent();if(e&&e.mod==='xp2'){const b=lines.reduce((a,l)=>a+l[1],0);lines.push(['Bonus eventu: dvojnásobné XP',b]);}
     const gained=lines.reduce((a,l)=>a+l[1],0);const ups=addXP(gained);
@@ -4687,11 +4695,45 @@ const PADS=[];
    for(let k=0;k<3;k++){const a=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.3,3),mRing);a.position.set(0,0.4,0.45-k*0.35);a.rotation.x=-Math.PI/2;a.scale.z=0.2;g.add(a);}
    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.05,6,24),mTop);ring.rotation.x=Math.PI/2;ring.position.y=0.6;g.add(ring);
    g.position.set(x,y-0.05,z);g.userData.noMerge=true;scene.add(g);PADS.push({x,z,y,g,ring});}}
-function updatePads(dt){const t=performance.now()/1000;
+function updatePads(dt){const t=performance.now()/1000;updateSprings(dt,t);
   for(const p of PADS){p.ring.position.y=0.4+((t*0.8)%1)*1.6;p.ring.material.opacity=1;}
   for(const f of fighters){if(!f.alive||f.state!=='ground'||f.down||f.vehicle||!f.view)continue;if(f.padCD>0){f.padCD-=dt;continue;}
     for(const p of PADS)if(Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<1.3&&Math.abs(f.pos.y-p.y)<1.2){f.state='fall';f.vel.y=34;f.launchT=1.3;f.onGround=false;f.glClosed=false;f.fallFrom=null;f.padCD=1.5;f.emote=null;
       sfxAt('build',f.pos,1);for(let k=0;k<16;k++)spawnParticle(p.x,p.y+0.4,p.z,rnd(-3,3),rnd(3,8),rnd(-3,3),0x4be37f,0.8,1.2);if(f.view)announceView(f.view,'Vystřelen do vzduchu!','Mezerníkem otevřeš nebo zavřeš kluzák');break;}}}
+// ---- vending machines: once per match each one sells a good random weapon for building material ----
+const VEND_COST=150,SPRING_CAP=160,VENDS=[],SPRINGS=[];
+{const mBody=new THREE.MeshLambertMaterial({color:0xd8541a}),mDark=new THREE.MeshLambertMaterial({color:0x2a2633}),mGlass=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x1a3a5a});
+ const mStone=new THREE.MeshLambertMaterial({color:0x8a8a92});
+ let h=4242;const R=()=>(h=(h*1103515245+12345)>>>0)/4294967296;
+ const free=(x,z,y,gap)=>!(y<2||y>30||Math.abs(terrainH(x+2,z)-y)>1||Math.abs(terrainH(x,z+2)-y)>1||statics.some(s=>x>s.min.x-3&&x<s.max.x+3&&z>s.min.z-3&&z<s.max.z+3)||PADS.concat(VENDS,SPRINGS).some(p=>Math.hypot(p.x-x,p.z-z)<gap));
+ for(let t=0;t<600&&VENDS.length<12;t++){const x=(R()-0.5)*520,z=(R()-0.5)*520,y=terrainH(x,z);if(!free(x,z,y,35))continue;
+   const g=new THREE.Group();const add=(geo,m,px,py,pz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);return o;};
+   add(new THREE.BoxGeometry(1.1,2.1,0.8),mBody,0,1.05,0);add(new THREE.BoxGeometry(0.75,1.0,0.05),mGlass,-0.08,1.35,0.41);
+   const scr=add(new THREE.BoxGeometry(0.22,0.16,0.05),new THREE.MeshBasicMaterial({color:0x4be37f}),0.38,1.55,0.41);add(new THREE.BoxGeometry(0.85,0.18,0.06),mDark,0,0.45,0.41);
+   for(let k=0;k<3;k++)add(new THREE.BoxGeometry(0.55,0.04,0.3),mDark,-0.08,1.0+k*0.3,0.22);
+   for(let k=0;k<3;k++){const gun=makeGun(['ar','shotgun','smg'][k],k+1);gun.scale.setScalar(0.55);gun.rotation.y=Math.PI/2;gun.position.set(-0.08,1.08+k*0.3,0.25);g.add(gun);}
+   const sign=add(new THREE.BoxGeometry(1.15,0.28,0.84),new THREE.MeshBasicMaterial({color:0xffd23f}),0,2.24,0);
+   g.position.set(x,y,z);g.rotation.y=R()*6.28;g.userData.noMerge=true;scene.add(g);VENDS.push({x,z,y,g,scr,sign,used:false});}
+ // ---- healing springs: stand in the glowing water to heal; each spring runs dry after a while ----
+ for(let t=0;t<600&&SPRINGS.length<10;t++){const x=(R()-0.5)*520,z=(R()-0.5)*520,y=terrainH(x,z);if(!free(x,z,y,35))continue;
+   const g=new THREE.Group();const water=new THREE.Mesh(new THREE.CircleGeometry(2.1,28),new THREE.MeshBasicMaterial({color:0x5ff2ff,transparent:true,opacity:0.8}));water.rotation.x=-Math.PI/2;water.position.y=0.12;g.add(water);
+   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x5ff2ff,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(6,3,6);glow.position.y=0.8;g.add(glow);
+   for(let k=0;k<11;k++){const a=k/11*6.283,st=new THREE.Mesh(new THREE.DodecahedronGeometry(0.32+R()*0.18),mStone);st.position.set(Math.cos(a)*2.25,0.12,Math.sin(a)*2.25);st.castShadow=true;g.add(st);}
+   g.position.set(x,y,z);g.userData.noMerge=true;scene.add(g);SPRINGS.push({x,z,y,g,water,glow,cap:SPRING_CAP});}}
+function resetIslandExtras(){for(const m of VENDS){m.used=false;m.scr.material.color.set(0x4be37f);}for(const s of SPRINGS){s.cap=SPRING_CAP;s.water.material.color.set(0x5ff2ff);s.water.material.opacity=0.8;s.glow.visible=true;}}
+function useVend(f,m){if(m.used){if(f.view)announceView(f.view,'Automat je prázdný','Každý automat prodá jen jednu zbraň za zápas');return;}
+  if(f.mats<VEND_COST){if(f.view)announceView(f.view,'Málo materiálu',`Automat chce ${VEND_COST} materiálu – rozbíjej věci krumpáčem`);sfxAt('empty',f.pos,1);return;}
+  f.mats-=VEND_COST;m.used=true;m.scr.material.color.set(0xd82a2a);let kind=rollKind();if(kind==='jumper'||kind==='grenade')kind='ar';const rar=Math.max(2,Math.min(4,rollRarity(0.35)));
+  const fx=Math.sin(m.g.rotation.y),fz=Math.cos(m.g.rotation.y);spawnPickup({type:'weapon',w:newWeapon(kind,rar)},m.x+fx*1.4,m.z+fz*1.4,m.y);
+  sfxAt('chest',m.g.position,1);for(let k=0;k<14;k++)spawnParticle(m.x+fx,m.y+1.2,m.z+fz,rnd(-2,2),rnd(1,4),rnd(-2,2),0xffd23f,0.6,1);
+  if(f.view){announceView(f.view,'Automat vydal zbraň!',WEAPONS[kind].name+' · '+RARITY[rar].n);MSTAT.vend=(MSTAT.vend||0)+1;}}
+
+function updateSprings(dt,t){for(const s of SPRINGS){if(s.cap<=0)continue;s.glow.material.opacity=0.4+Math.sin(t*2+s.x)*0.15;
+    for(const f of fighters){if(!f.alive||f.down||f.vehicle||f.state!=='ground'||f.hp>=100)continue;if(Math.hypot(f.pos.x-s.x,f.pos.z-s.z)>2.2||Math.abs(f.pos.y-s.y)>1.6)continue;
+      const hv=Math.min(10*dt,s.cap,100-f.hp);f.hp+=hv;s.cap-=hv;if(Math.random()<0.3)spawnParticle(f.pos.x+rnd(-0.5,0.5),f.pos.y+rnd(0.2,1.6),f.pos.z+rnd(-0.5,0.5),0,rnd(0.8,1.6),0,0x7ff3ff,0.4,0.8);
+      if(f.view&&!(f.springT>0)){announceView(f.view,'Léčivý pramen','Stůj ve vodě a doplní se ti zdraví');}f.springT=1;
+      if(s.cap<=0){s.water.material.color.set(0x4a5a60);s.water.material.opacity=0.5;s.glow.visible=false;if(f.view)announceView(f.view,'Pramen vyschl','Najdi další – modré kolečko na mapě');}}}
+  for(const f of fighters)if(f.springT>0)f.springT-=dt*0.5;}
 function clearDrops(){for(const d of drops)scene.remove(d.g);drops.length=0;dropN=0;}
 function startGame(){
   initAudio();$('menu').hidden=true;$('nukeInfo').hidden=true;$('bunkerInfo').hidden=true;
@@ -4724,7 +4766,7 @@ refreshLobby();
 $('loading').remove();
 requestAnimationFrame(frame);
 window.__game={renderer,PERF,sim(sec){for(let i=0;i<sec*30;i++)update(1/30,performance.now());},get time(){return matchTime;},get fighters(){return fighters;},get views(){return views;},get teams(){return teams;},
-  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,PADS,chestList:()=>chests,get pickups(){return pickups;},damageChest,openChest,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
+  set(o){if('mode' in o)MODE=o.mode;VAR=o.var||'classic';if('humans' in o)HUMANS=o.humans;if('bots' in o)WITH_BOTS=o.bots;if('team' in o)TEAMUP=o.team;},start:startGame,launchStrike,builds,storm,strikes,vehicles,projectiles,bunkers,SHOP,buyItem,openShop,get bunker(){return bunker;},enterVehicle,exitVehicle,setBunkerDoor,inBunker,applyBWTheme,setMap(m){BW_MAP=m;},setBRMap(m){BR_MAP=m;},setCtl(c){CTL=c;},padFor,get brMap(){return BRT.id;},get map(){return BWT.id;},summonBoss,megaStrike,vaultDeposit,openVault,fireDisplay,pressButton,UPG,cycleBmat,get boss(){return boss;},LANDMARKS,buildLandmark,PADS,chestList:()=>chests,VENDS,SPRINGS,useVend,get pickups(){return pickups;},damageChest,openChest,COLL,GOLD,PICKS_C,GLIDERS_C,EMOTES,DEST,drops,spawnDrop,damageDest,ACH_DEF,emotePose,renderDaily,mk(s){const m=makeCharacter(s.suit,s);m.userData.pickG.visible=true;return m;},PROG,SKINS,dressFighter,EVENTS,evItems,openLocker,explode,newWeapon,WEAPONS,damageFighter,startRevive};
 })();
 // ---- install as a desktop app (PWA): button appears where the browser allows installing ----
 (()=>{const $=id=>document.getElementById(id);let ev=null;const row=$('installRow'),standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
